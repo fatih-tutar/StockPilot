@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
@@ -27,6 +28,7 @@ const factoryId = ref(props.filters.factory_id || '');
 const status = ref(props.filters.status || '');
 const printed = ref(props.filters.printed || '');
 const receiveOrder = ref(null);
+const confirmingReceive = ref(false);
 const receiveForm = useForm({
     destination: 'piece',
     quantity: 1,
@@ -100,9 +102,38 @@ const openReceive = (order) => {
 };
 
 const closeReceive = () => {
+    if (receiveForm.processing) {
+        return;
+    }
+
+    confirmingReceive.value = false;
     receiveOrder.value = null;
     receiveForm.reset();
     receiveForm.clearErrors();
+};
+
+const receiveDestinationLabel = () => {
+    const destination = props.destinations.find(
+        (item) => item.value === receiveForm.destination,
+    );
+
+    return destination?.label || receiveForm.destination;
+};
+
+const askReceiveConfirm = () => {
+    if (!receiveOrder.value) {
+        return;
+    }
+
+    confirmingReceive.value = true;
+};
+
+const closeReceiveConfirm = () => {
+    if (receiveForm.processing) {
+        return;
+    }
+
+    confirmingReceive.value = false;
 };
 
 const receive = () => {
@@ -115,7 +146,15 @@ const receive = () => {
         quantity: Number(data.quantity),
     })).post(route('factory-orders.receive', receiveOrder.value.id), {
         preserveScroll: true,
-        onSuccess: () => closeReceive(),
+        onSuccess: () => {
+            confirmingReceive.value = false;
+            receiveOrder.value = null;
+            receiveForm.reset();
+            receiveForm.clearErrors();
+        },
+        onError: () => {
+            confirmingReceive.value = false;
+        },
     });
 };
 
@@ -358,11 +397,11 @@ const closeOrderForm = () => {
             </div>
         </div>
 
-        <Modal :show="receiveOrder !== null" max-width="lg" @close="closeReceive">
+        <Modal :show="receiveOrder !== null && !confirmingReceive" max-width="lg" @close="closeReceive">
             <form
                 v-if="receiveOrder"
                 class="space-y-5 p-6"
-                @submit.prevent="receive"
+                @submit.prevent="askReceiveConfirm"
             >
                 <div>
                     <p class="text-xl font-semibold text-gray-900">Teslim al</p>
@@ -425,5 +464,18 @@ const closeOrderForm = () => {
                 {{ formError || 'Yükleniyor…' }}
             </div>
         </Modal>
+
+        <ConfirmModal
+            :show="confirmingReceive"
+            title="Siparişi teslim almak istediğinize emin misiniz?"
+            :message="receiveOrder
+                ? `${receiveOrder.product_name || 'Bu sipariş'} · ${receiveForm.quantity} adet · ${receiveDestinationLabel()}`
+                : ''"
+            confirm-label="Teslim al"
+            :danger="false"
+            :processing="receiveForm.processing"
+            @close="closeReceiveConfirm"
+            @confirm="receive"
+        />
     </AuthenticatedLayout>
 </template>

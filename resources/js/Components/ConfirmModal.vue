@@ -1,6 +1,7 @@
 <script setup>
 import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 defineProps({
@@ -10,6 +11,7 @@ defineProps({
     confirmLabel: { type: String, default: 'Sil' },
     cancelLabel: { type: String, default: 'İptal' },
     processing: { type: Boolean, default: false },
+    danger: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['close', 'confirm']);
@@ -29,6 +31,7 @@ const emit = defineEmits(['close', 'confirm']);
                     {{ cancelLabel }}
                 </SecondaryButton>
                 <DangerButton
+                    v-if="danger"
                     type="button"
                     :disabled="processing"
                     :class="{ 'opacity-25': processing }"
@@ -36,6 +39,15 @@ const emit = defineEmits(['close', 'confirm']);
                 >
                     {{ confirmLabel }}
                 </DangerButton>
+                <PrimaryButton
+                    v-else
+                    type="button"
+                    :disabled="processing"
+                    :class="{ 'opacity-25': processing }"
+                    @click="emit('confirm')"
+                >
+                    {{ confirmLabel }}
+                </PrimaryButton>
             </div>
         </div>
     </Modal>

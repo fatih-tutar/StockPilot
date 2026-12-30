@@ -176,6 +176,7 @@ const showMoreFactoryOrders = (status) => {
 };
 
 const factoryReceiveOrder = ref(null);
+const confirmingFactoryReceive = ref(false);
 const factoryReceiveForm = useForm({
     destination: 'piece',
     quantity: 1,
@@ -192,9 +193,38 @@ const openFactoryReceive = (order) => {
 };
 
 const closeFactoryReceive = () => {
+    if (factoryReceiveForm.processing) {
+        return;
+    }
+
+    confirmingFactoryReceive.value = false;
     factoryReceiveOrder.value = null;
     factoryReceiveForm.reset();
     factoryReceiveForm.clearErrors();
+};
+
+const factoryReceiveDestinationLabel = () => {
+    const destination = props.factoryOrderDestinations.find(
+        (item) => item.value === factoryReceiveForm.destination,
+    );
+
+    return destination?.label || factoryReceiveForm.destination;
+};
+
+const askFactoryReceiveConfirm = () => {
+    if (!factoryReceiveOrder.value) {
+        return;
+    }
+
+    confirmingFactoryReceive.value = true;
+};
+
+const closeFactoryReceiveConfirm = () => {
+    if (factoryReceiveForm.processing) {
+        return;
+    }
+
+    confirmingFactoryReceive.value = false;
 };
 
 const cloneFactoryOrderTabs = (tabs) => tabs.map((tab) => ({
@@ -255,15 +285,23 @@ const receiveFactoryOrder = () => {
         preserveScroll: true,
         onSuccess: (page) => {
             if (page?.props?.flash?.error) {
+                confirmingFactoryReceive.value = false;
+
                 return;
             }
 
             moveReceivedOrderToTop(receivedOrder);
-            closeFactoryReceive();
+            confirmingFactoryReceive.value = false;
+            factoryReceiveOrder.value = null;
+            factoryReceiveForm.reset();
+            factoryReceiveForm.clearErrors();
             router.reload({
                 only: ['factoryOrderTabs', 'lowStockProducts', 'recentMovements'],
                 preserveScroll: true,
             });
+        },
+        onError: () => {
+            confirmingFactoryReceive.value = false;
         },
     });
 };
@@ -355,8 +393,8 @@ const movementTypeLabel = (type) => {
                         v-if="can.shipments"
                         class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-6"
                     >
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
-                            <h3 class="font-medium text-gray-900">Müşteri siparişleri</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Müşteri Siparişleri</h3>
                             <div class="flex items-center gap-3 text-sm">
                                 <Link
                                     :href="route('shipments.archive')"
@@ -380,7 +418,7 @@ const movementTypeLabel = (type) => {
                                 class="min-w-0 rounded-lg bg-gray-50 shadow-sm"
                             >
                                 <header
-                                    class="rounded-t-lg px-3 py-2.5 text-center text-sm font-semibold"
+                                    class="rounded-t-lg px-3 py-2.5 text-center text-base font-semibold"
                                     :class="columnTone[tab.status] || 'bg-gray-700 text-white'"
                                 >
                                     {{ tab.label }}
@@ -422,7 +460,7 @@ const movementTypeLabel = (type) => {
                         :class="can.factory_orders ? 'lg:col-span-2' : 'lg:col-span-3'"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <h3 class="font-medium text-gray-900">Düşük stok ürünler</h3>
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Düşük Stok Ürünler</h3>
                             <Link
                                 :href="route('products.index', columns.piece ? { sort: 'quantity_piece_asc' } : {})"
                                 class="text-sm text-indigo-600 hover:text-indigo-800"
@@ -488,8 +526,8 @@ const movementTypeLabel = (type) => {
                         class="min-w-0 overflow-hidden bg-white shadow-sm sm:rounded-lg"
                         :class="can.stock ? 'lg:col-span-4' : 'lg:col-span-3'"
                     >
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
-                            <h3 class="font-medium text-gray-900">Fabrika siparişleri</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Fabrika Siparişleri</h3>
                             <Link
                                 :href="route('factory-orders.index')"
                                 class="text-sm text-indigo-600 hover:text-indigo-800"
@@ -505,10 +543,10 @@ const movementTypeLabel = (type) => {
                                 class="min-w-0 rounded-lg bg-gray-50 shadow-sm"
                             >
                                 <header
-                                    class="rounded-t-lg px-3 py-2.5 text-center text-sm font-semibold"
+                                    class="rounded-t-lg px-3 py-2.5 text-center text-base font-semibold"
                                     :class="factoryColumnTone[tab.status] || 'bg-gray-700 text-white'"
                                 >
-                                    {{ tab.label }}
+                                    {{ tab.status === 'received' ? 'Teslim Alındı' : tab.label }}
                                     <span class="ms-1 opacity-80">({{ tab.orders.length }})</span>
                                 </header>
 
@@ -546,7 +584,7 @@ const movementTypeLabel = (type) => {
                         class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <h3 class="font-medium text-gray-900">Açık teklifler</h3>
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Açık Teklifler</h3>
                             <Link
                                 :href="route('quotes.index')"
                                 class="text-sm text-indigo-600 hover:text-indigo-800"
@@ -560,20 +598,25 @@ const movementTypeLabel = (type) => {
                                 :key="quote.id"
                                 class="flex items-center justify-between gap-3 px-4 py-2.5"
                             >
-                                <div>
+                                <div class="min-w-0 flex-1">
                                     <Link
                                         :href="route('quotes.edit', quote.id)"
                                         class="text-lg font-semibold text-gray-900 hover:text-indigo-700"
                                     >
                                         {{ quote.number }}
                                     </Link>
-                                    <p class="text-sm text-gray-500">
+                                    <p
+                                        class="truncate text-sm text-gray-500"
+                                        :title="quote.client_name || ''"
+                                    >
                                         {{ quote.client_name || '—' }}
-                                        · {{ quote.status_label }}
+                                    </p>
+                                    <p class="text-sm text-gray-500">
+                                        {{ quote.status_label }}
                                         · {{ quote.quote_date }}
                                     </p>
                                 </div>
-                                <p class="text-lg font-semibold text-gray-900">
+                                <p class="shrink-0 text-lg font-semibold text-gray-900">
                                     {{ formatMoney(quote.total, quote.currency) }}
                                 </p>
                             </li>
@@ -603,7 +646,7 @@ const movementTypeLabel = (type) => {
                         class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <h3 class="font-medium text-gray-900">Önümüzdeki işler</h3>
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Önümüzdeki İşler</h3>
                             <Link
                                 :href="route('work-tasks.index')"
                                 class="text-sm text-indigo-600 hover:text-indigo-800"
@@ -656,7 +699,7 @@ const movementTypeLabel = (type) => {
                         class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <h3 class="font-medium text-gray-900">Son stok hareketleri</h3>
+                            <h3 class="text-xl font-semibold leading-tight text-gray-900">Son Stok Hareketleri</h3>
                             <Link
                                 :href="route('products.index')"
                                 class="text-sm text-indigo-600 hover:text-indigo-800"
@@ -809,11 +852,11 @@ const movementTypeLabel = (type) => {
             </div>
         </Modal>
 
-        <Modal :show="factoryReceiveOrder !== null" max-width="lg" @close="closeFactoryReceive">
+        <Modal :show="factoryReceiveOrder !== null && !confirmingFactoryReceive" max-width="lg" @close="closeFactoryReceive">
             <form
                 v-if="factoryReceiveOrder"
                 class="space-y-5 p-6"
-                @submit.prevent="receiveFactoryOrder"
+                @submit.prevent="askFactoryReceiveConfirm"
             >
                 <div>
                     <p class="text-xl font-semibold text-gray-900">Teslim al</p>
@@ -886,6 +929,19 @@ const movementTypeLabel = (type) => {
             :processing="deleteProcessing"
             @close="closeDelete"
             @confirm="confirmDelete"
+        />
+
+        <ConfirmModal
+            :show="confirmingFactoryReceive"
+            title="Siparişi teslim almak istediğinize emin misiniz?"
+            :message="factoryReceiveOrder
+                ? `${factoryReceiveOrder.product_name || 'Bu sipariş'} · ${factoryReceiveForm.quantity} adet · ${factoryReceiveDestinationLabel()}`
+                : ''"
+            confirm-label="Teslim al"
+            :danger="false"
+            :processing="factoryReceiveForm.processing"
+            @close="closeFactoryReceiveConfirm"
+            @confirm="receiveFactoryOrder"
         />
     </AuthenticatedLayout>
 </template>

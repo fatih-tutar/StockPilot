@@ -78,6 +78,55 @@ class ShipmentTest extends TestCase
                 ->missing('columns.0.shipments.0.number'));
     }
 
+    public function test_shipments_index_limits_invoiced_orders_to_ten_cards(): void
+    {
+        $user = $this->userWithShipmentsPermission();
+        $client = Client::factory()->create();
+
+        Shipment::factory()->count(11)->create([
+            'client_id' => $client->id,
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Invoiced,
+        ]);
+
+        Shipment::factory()->count(11)->create([
+            'client_id' => $client->id,
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Received,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('shipments.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Shipments/Index')
+                ->has('columns.0.shipments', 11)
+                ->has('columns.2.shipments', 10)
+                ->where('columns.2.has_more', true)
+                ->where('filters.invoiced_limit', 10));
+    }
+
+    public function test_shipments_index_loads_more_invoiced_orders_when_limit_increases(): void
+    {
+        $user = $this->userWithShipmentsPermission();
+        $client = Client::factory()->create();
+
+        Shipment::factory()->count(12)->create([
+            'client_id' => $client->id,
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Invoiced,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('shipments.index', ['invoiced_limit' => 20]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Shipments/Index')
+                ->has('columns.2.shipments', 12)
+                ->where('columns.2.has_more', false)
+                ->where('filters.invoiced_limit', 20));
+    }
+
     public function test_shipment_can_be_created_with_items(): void
     {
         $user = $this->userWithShipmentsPermission();

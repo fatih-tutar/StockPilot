@@ -62,6 +62,7 @@ const sortOptions = computed(() => {
 
 const categories = ref([...props.categories]);
 const reordering = ref(false);
+const savingCategoryOrder = ref(false);
 const dragging = ref(false);
 const dragGroup = ref(null);
 const dragFrom = ref(null);
@@ -240,7 +241,7 @@ const restoreCategoryOrder = (group) => {
 };
 
 const beginCategoryPointer = (event, group, index) => {
-    if (!reordering.value || event.button !== 0) {
+    if (!reordering.value || savingCategoryOrder.value || event.button !== 0) {
         return;
     }
 
@@ -312,9 +313,11 @@ const moveCategoryPointer = (event) => {
 };
 
 const persistCategoryOrder = (group) => {
-    if (!reordering.value || !categoryOrderChanged(group)) {
+    if (!reordering.value || savingCategoryOrder.value || !categoryOrderChanged(group)) {
         return;
     }
+
+    savingCategoryOrder.value = true;
 
     router.post(
         route('categories.reorder'),
@@ -324,6 +327,12 @@ const persistCategoryOrder = (group) => {
         },
         {
             preserveScroll: true,
+            onSuccess: () => {
+                reordering.value = false;
+            },
+            onFinish: () => {
+                savingCategoryOrder.value = false;
+            },
         },
     );
 };

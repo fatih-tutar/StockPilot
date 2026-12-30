@@ -22,23 +22,36 @@ use Inertia\Response;
 
 class ShipmentController extends Controller
 {
+    private const int InvoicedPageSize = 10;
+
+    private const int InvoicedMaxLimit = 10000;
+
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Shipment::class);
 
         $search = $request->string('search')->trim()->toString();
+        $invoicedLimit = $this->invoicedLimit($request);
 
         return Inertia::render('Shipments/Index', [
             'columns' => collect(ShipmentStatus::tabs())
-                ->map(fn (ShipmentStatus $status) => [
-                    'status' => $status->value,
-                    'label' => $status->label(),
-                    'shipments' => $this->shipmentList($status, $search),
-                ])
+                ->map(function (ShipmentStatus $status) use ($search, $invoicedLimit) {
+                    $limit = $status === ShipmentStatus::Invoiced ? $invoicedLimit : null;
+                    $shipments = $this->shipmentList($status, $search, $limit === null ? null : $limit + 1);
+                    $hasMore = $limit !== null && count($shipments) > $limit;
+
+                    return [
+                        'status' => $status->value,
+                        'label' => $status->label(),
+                        'shipments' => $hasMore ? array_slice($shipments, 0, $limit) : $shipments,
+                        'has_more' => $hasMore,
+                    ];
+                })
                 ->values()
                 ->all(),
             'filters' => [
                 'search' => $search,
+                'invoiced_limit' => $invoicedLimit,
             ],
             'canManage' => $request->user()->can('shipments.manage'),
         ]);
@@ -62,14 +75,26 @@ class ShipmentController extends Controller
     /**
      * @return list<array<string, mixed>>
      */
-    private function shipmentList(ShipmentStatus $status, string $search): array
+    private function shipmentList(ShipmentStatus $status, string $search, ?int $limit = null): array
     {
         return $this->shipmentQuery($status, $search)
             ->latest('ship_date')
             ->latest('id')
+            ->when($limit !== null, fn (Builder $query) => $query->limit($limit))
             ->get()
             ->map(fn (Shipment $shipment) => $shipment->toBoardCard())
             ->all();
+    }
+
+    private function invoicedLimit(Request $request): int
+    {
+        $limit = $request->integer('invoiced_limit', self::InvoicedPageSize);
+
+        if ($limit < self::InvoicedPageSize) {
+            return self::InvoicedPageSize;
+        }
+
+        return min($limit, self::InvoicedMaxLimit);
     }
 
     public function print(Request $request, Shipment $shipment): Response

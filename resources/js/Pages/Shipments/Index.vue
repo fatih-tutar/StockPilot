@@ -16,6 +16,7 @@ const props = defineProps({
 });
 
 const search = ref(props.filters.search || '');
+const loadingMoreInvoiced = ref(false);
 
 const columnTone = {
     received: 'bg-sky-600 text-white',
@@ -44,6 +45,32 @@ watch(search, () => {
         { preserveState: true, replace: true },
     );
 });
+
+const showMoreInvoiced = () => {
+    if (loadingMoreInvoiced.value) {
+        return;
+    }
+
+    router.get(
+        route('shipments.index'),
+        {
+            search: search.value || undefined,
+            invoiced_limit: (Number(props.filters.invoiced_limit) || 10) + 10,
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            only: ['columns', 'filters'],
+            onStart: () => {
+                loadingMoreInvoiced.value = true;
+            },
+            onFinish: () => {
+                loadingMoreInvoiced.value = false;
+            },
+        },
+    );
+};
 </script>
 
 <template>
@@ -113,6 +140,16 @@ watch(search, () => {
                             >
                                 Sipariş yok.
                             </div>
+
+                            <button
+                                v-if="column.has_more"
+                                type="button"
+                                class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-60"
+                                :disabled="loadingMoreInvoiced"
+                                @click="showMoreInvoiced"
+                            >
+                                {{ loadingMoreInvoiced ? 'Yükleniyor…' : 'Devamını göster' }}
+                            </button>
                         </div>
                     </section>
                 </div>
