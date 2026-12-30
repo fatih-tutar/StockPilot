@@ -573,13 +573,13 @@ watch(
 </script>
 
 <template>
-    <Head title="Ürünler ve stok" />
+    <Head title="Ürünler ve Stok" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Ürünler ve stok
+                    Ürünler ve Stok
                 </h2>
                 <PrimaryButton v-if="canManage" type="button" @click="openCreate">
                     Yeni ürün

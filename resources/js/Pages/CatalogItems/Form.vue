@@ -69,13 +69,13 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Fiyatı düzenle' : 'Yeni fiyat'" />
+    <Head :title="isEdit ? 'Fiyatı Düzenle' : 'Yeni Fiyat'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? 'Fiyatı düzenle' : 'Yeni fiyat' }}
+                    {{ isEdit ? 'Fiyatı Düzenle' : 'Yeni Fiyat' }}
                 </h2>
                 <Link :href="route('catalog-items.index')" class="text-sm text-gray-600 hover:text-gray-900">
                     Listeye dön

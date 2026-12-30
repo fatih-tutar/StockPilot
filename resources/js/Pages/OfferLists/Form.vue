@@ -38,13 +38,13 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Teklif listesi kaydı' : 'Yeni teklif listesi kaydı'" />
+    <Head :title="isEdit ? 'Teklif Listesi Kaydı' : 'Yeni Teklif Listesi Kaydı'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? 'Teklif listesi kaydı' : 'Yeni teklif listesi kaydı' }}
+                    {{ isEdit ? 'Teklif Listesi Kaydı' : 'Yeni Teklif Listesi Kaydı' }}
                 </h2>
                 <Link
                     :href="route('offer-lists.index')"

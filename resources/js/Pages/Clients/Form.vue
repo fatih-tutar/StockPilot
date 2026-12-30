@@ -48,13 +48,13 @@ const destroyClient = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Müşteriyi düzenle' : 'Yeni müşteri'" />
+    <Head :title="isEdit ? 'Müşteriyi Düzenle' : 'Yeni Müşteri'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? client.name : 'Yeni müşteri' }}
+                    {{ isEdit ? client.name : 'Yeni Müşteri' }}
                 </h2>
                 <Link
                     :href="route('clients.index')"

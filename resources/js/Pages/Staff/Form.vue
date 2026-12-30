@@ -80,13 +80,13 @@ const destroyStaff = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Personel düzenle' : 'Yeni personel'" />
+    <Head :title="isEdit ? 'Personel Düzenle' : 'Yeni Personel'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? 'Personel düzenle' : 'Yeni personel' }}
+                    {{ isEdit ? 'Personel Düzenle' : 'Yeni Personel' }}
                 </h2>
                 <Link
                     :href="route('staff.index')"

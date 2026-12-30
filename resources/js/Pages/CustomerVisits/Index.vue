@@ -78,13 +78,13 @@ const selectClass =
 </script>
 
 <template>
-    <Head title="Müşteri ziyaretleri" />
+    <Head title="Müşteri Ziyaretleri" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Müşteri ziyaretleri
+                    Müşteri Ziyaretleri
                 </h2>
                 <div v-if="canManage" class="flex gap-2">
                     <button

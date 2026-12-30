@@ -74,13 +74,13 @@ const showMoreInvoiced = () => {
 </script>
 
 <template>
-    <Head title="Müşteri siparişleri" />
+    <Head title="Müşteri Siparişleri" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Müşteri siparişleri
+                    Müşteri Siparişleri
                 </h2>
                 <div class="flex flex-wrap items-center gap-2">
                     <Link

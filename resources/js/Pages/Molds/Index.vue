@@ -56,13 +56,13 @@ const destroyMold = (mold) => {
 </script>
 
 <template>
-    <Head :title="archived ? 'Kalıp arşivi' : 'Kalıplar'" />
+    <Head :title="archived ? 'Kalıp Arşivi' : 'Kalıplar'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ archived ? 'Kalıp arşivi' : 'Kalıplar' }}
+                    {{ archived ? 'Kalıp Arşivi' : 'Kalıplar' }}
                 </h2>
                 <div class="flex items-center gap-4">
                     <Link

@@ -122,7 +122,7 @@ const destroyOrder = () => {
 
 <template>
     <div>
-        <Head v-if="!modal" :title="isEdit ? 'Fabrika siparişini düzenle' : 'Yeni fabrika siparişi'" />
+        <Head v-if="!modal" :title="isEdit ? 'Fabrika Siparişini Düzenle' : 'Yeni Fabrika Siparişi'" />
 
         <component
             :is="modal ? 'div' : AuthenticatedLayout"
@@ -131,7 +131,7 @@ const destroyOrder = () => {
             <template v-if="!modal" #header>
                 <div class="flex items-center justify-between gap-4">
                     <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                        {{ isEdit ? 'Fabrika siparişini düzenle' : 'Yeni fabrika siparişi' }}
+                        {{ isEdit ? 'Fabrika Siparişini Düzenle' : 'Yeni Fabrika Siparişi' }}
                     </h2>
                     <Link
                         :href="route('factory-orders.index')"
@@ -145,7 +145,7 @@ const destroyOrder = () => {
             <div :class="modal ? 'space-y-6 p-6' : 'py-8'">
                 <div :class="modal ? '' : 'mx-auto max-w-3xl sm:px-6 lg:px-8'">
                     <h2 v-if="modal" class="text-lg font-medium text-gray-900">
-                        {{ isEdit ? 'Fabrika siparişini düzenle' : 'Yeni fabrika siparişi' }}
+                        {{ isEdit ? 'Fabrika Siparişini Düzenle' : 'Yeni Fabrika Siparişi' }}
                     </h2>
                     <form
                         class="space-y-6"

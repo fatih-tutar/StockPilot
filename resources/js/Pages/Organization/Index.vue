@@ -36,13 +36,13 @@ const printChart = () => {
 </script>
 
 <template>
-    <Head title="Organizasyon" />
+    <Head title="Organizasyon Şeması" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Organizasyon şeması
+                    Organizasyon Şeması
                 </h2>
                 <button
                     type="button"

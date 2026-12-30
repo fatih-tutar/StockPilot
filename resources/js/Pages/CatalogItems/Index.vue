@@ -52,12 +52,12 @@ const togglePrices = () => {
 </script>
 
 <template>
-    <Head title="Fiyat listesi" />
+    <Head title="Fiyat Listesi" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">Fiyat listesi</h2>
+                <h2 class="text-xl font-semibold leading-tight text-gray-800">Fiyat Listesi</h2>
                 <div class="flex items-center gap-4">
                     <a
                         :href="route('catalog-items.print')"

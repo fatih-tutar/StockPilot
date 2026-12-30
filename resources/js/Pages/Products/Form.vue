@@ -47,13 +47,13 @@ const submitAdjust = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Ürünü düzenle' : 'Yeni ürün'" />
+    <Head :title="isEdit ? 'Ürünü Düzenle' : 'Yeni Ürün'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? product.name : 'Yeni ürün' }}
+                    {{ isEdit ? product.name : 'Yeni Ürün' }}
                 </h2>
                 <div class="flex items-center gap-4">
                     <Link

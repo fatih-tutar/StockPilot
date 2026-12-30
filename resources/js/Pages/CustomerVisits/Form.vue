@@ -53,13 +53,13 @@ const destroyVisit = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Ziyareti düzenle' : 'Yeni ziyaret'" />
+    <Head :title="isEdit ? 'Ziyareti Düzenle' : 'Yeni Ziyaret'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? visit.customer_name : 'Yeni ziyaret' }}
+                    {{ isEdit ? visit.customer_name : 'Yeni Ziyaret' }}
                 </h2>
                 <Link :href="route('customer-visits.index')" class="text-sm text-gray-600 hover:text-gray-900">
                     Ziyaretlere dön

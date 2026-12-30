@@ -219,13 +219,13 @@ const closeOrderForm = () => {
 </script>
 
 <template>
-    <Head title="Fabrika siparişleri" />
+    <Head title="Fabrika Siparişleri" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Fabrika siparişleri
+                    Fabrika Siparişleri
                 </h2>
                 <div class="flex items-center gap-3">
                     <Link

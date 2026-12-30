@@ -250,7 +250,7 @@ onUnmounted(() => {
 
 <template>
     <div>
-        <Head v-if="!modal" :title="isEdit ? 'Müşteri siparişi düzenle' : 'Yeni müşteri siparişi'" />
+        <Head v-if="!modal" :title="isEdit ? 'Müşteri Siparişi Düzenle' : 'Yeni Müşteri Siparişi'" />
 
         <component
             :is="modal ? 'div' : AuthenticatedLayout"
@@ -259,7 +259,7 @@ onUnmounted(() => {
             <template v-if="!modal" #header>
                 <div class="flex items-center justify-between gap-4">
                     <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                        {{ isEdit ? 'Müşteri siparişi düzenle' : 'Yeni müşteri siparişi' }}
+                        {{ isEdit ? 'Müşteri Siparişi Düzenle' : 'Yeni Müşteri Siparişi' }}
                     </h2>
                     <Link
                         :href="route('shipments.index')"
@@ -273,9 +273,9 @@ onUnmounted(() => {
             <div :class="modal ? 'space-y-6 p-6' : 'py-8'">
                 <div :class="modal ? 'space-y-6' : 'mx-auto max-w-3xl space-y-6 sm:px-6 lg:px-8'">
                     <template v-if="modal">
-                        <p class="text-sm font-medium text-gray-500">Müşteri siparişi</p>
+                        <p class="text-sm font-medium text-gray-500">Müşteri Siparişi</p>
                         <h2 class="mt-1 text-lg font-semibold text-gray-900">
-                            {{ isEdit ? 'Siparişi düzenle' : 'Yeni müşteri siparişi' }}
+                            {{ isEdit ? 'Siparişi Düzenle' : 'Yeni Müşteri Siparişi' }}
                         </h2>
                     </template>
 

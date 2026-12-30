@@ -89,13 +89,13 @@ const destroyOrder = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Özel siparişi düzenle' : 'Yeni özel sipariş'" />
+    <Head :title="isEdit ? 'Özel Siparişi Düzenle' : 'Yeni Özel Sipariş'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? 'Özel sipariş' : 'Yeni özel sipariş' }}
+                    {{ isEdit ? 'Özel Sipariş' : 'Yeni Özel Sipariş' }}
                 </h2>
                 <Link
                     :href="route('custom-orders.index')"

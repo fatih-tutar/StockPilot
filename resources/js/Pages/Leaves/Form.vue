@@ -47,12 +47,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="leave ? 'İzin düzenle' : 'Yeni izin'" />
+    <Head :title="leave ? 'İzin Düzenle' : 'Yeni İzin'" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                {{ leave ? 'İzin düzenle' : 'Yeni izin' }}
+                {{ leave ? 'İzin Düzenle' : 'Yeni İzin' }}
             </h2>
         </template>
 

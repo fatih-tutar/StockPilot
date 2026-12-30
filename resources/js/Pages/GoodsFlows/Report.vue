@@ -18,7 +18,7 @@ const rowClass = (kind) => ({
 </script>
 
 <template>
-    <Head title="Gelen giden raporu" />
+    <Head title="Gelen Giden Raporu" />
 
     <div class="min-h-screen bg-white text-gray-900">
         <div class="mx-auto max-w-5xl space-y-6 px-6 py-8">
@@ -32,7 +32,7 @@ const rowClass = (kind) => ({
             <header class="space-y-2 text-center">
                 <p v-if="companyName" class="text-lg font-semibold">{{ companyName }}</p>
                 <p v-if="letterhead" class="whitespace-pre-line text-sm text-gray-700">{{ letterhead }}</p>
-                <h1 class="text-2xl font-semibold">Gelen / giden ürün raporu</h1>
+                <h1 class="text-2xl font-semibold">Gelen / Giden Ürün Raporu</h1>
                 <p class="text-sm text-gray-600">Haftalık, aylık ve yıllık toplamlar</p>
             </header>
 

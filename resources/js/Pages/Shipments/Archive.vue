@@ -74,13 +74,13 @@ const money = (value) => {
 </script>
 
 <template>
-    <Head title="Sipariş arşivi" />
+    <Head title="Sipariş Arşivi" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Sipariş arşivi
+                    Sipariş Arşivi
                 </h2>
                 <Link
                     :href="route('shipments.index')"

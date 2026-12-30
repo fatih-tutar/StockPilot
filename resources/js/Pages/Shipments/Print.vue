@@ -23,7 +23,7 @@ const printPage = () => {
 </script>
 
 <template>
-    <Head title="Sevkiyat formu" />
+    <Head title="Sevkiyat Formu" />
 
     <AuthenticatedLayout>
         <div class="py-8 print:py-0">

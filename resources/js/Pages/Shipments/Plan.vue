@@ -174,12 +174,12 @@ const confirmClear = () => {
 </script>
 
 <template>
-    <Head title="Sevkiyat planı" />
+    <Head title="Sevkiyat Planı" />
 
     <AuthenticatedLayout>
         <template #header>
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                Sevkiyat planı
+                Sevkiyat Planı
             </h2>
         </template>
 

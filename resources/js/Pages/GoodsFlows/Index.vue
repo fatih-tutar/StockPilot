@@ -324,12 +324,12 @@ const rowClass = (kind) => ({
 </script>
 
 <template>
-    <Head title="Gelen giden" />
+    <Head title="Gelen Giden" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">Gelen giden</h2>
+                <h2 class="text-xl font-semibold leading-tight text-gray-800">Gelen Giden</h2>
                 <div class="flex gap-2">
                     <Link
                         :href="route('goods-flows.index', weekly ? {} : { view: 'weekly' })"

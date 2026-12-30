@@ -46,13 +46,13 @@ const removeEntry = (id) => {
 </script>
 
 <template>
-    <Head :title="archived ? 'Teklif arşivi' : 'Teklif listesi'" />
+    <Head :title="archived ? 'Teklif Arşivi' : 'Teklif Listesi'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ archived ? 'Teklif arşivi' : 'Teklif listesi' }}
+                    {{ archived ? 'Teklif Arşivi' : 'Teklif Listesi' }}
                 </h2>
                 <div class="flex flex-wrap gap-2">
                     <Link

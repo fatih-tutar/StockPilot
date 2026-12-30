@@ -68,13 +68,13 @@ const destroyVehicle = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Aracı düzenle' : 'Yeni araç'" />
+    <Head :title="isEdit ? 'Aracı Düzenle' : 'Yeni Araç'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? vehicle.name : 'Yeni araç' }}
+                    {{ isEdit ? vehicle.name : 'Yeni Araç' }}
                 </h2>
                 <Link
                     :href="route('vehicles.index')"

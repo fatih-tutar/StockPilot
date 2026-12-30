@@ -127,13 +127,13 @@ const destroyQuote = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? `Teklif ${quote.number}` : 'Yeni teklif'" />
+    <Head :title="isEdit ? `Teklif ${quote.number}` : 'Yeni Teklif'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? quote.number : 'Yeni teklif' }}
+                    {{ isEdit ? quote.number : 'Yeni Teklif' }}
                 </h2>
                 <Link
                     :href="route('quotes.index')"

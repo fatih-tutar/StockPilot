@@ -42,7 +42,7 @@ const menus = computed(() => {
                     visible: allowed('stock.view', 'stock.manage'),
                 },
                 {
-                    label: 'Sayım raporu',
+                    label: 'Sayım Raporu',
                     href: route('count-reports.index'),
                     active: route().current('count-reports.*'),
                     visible: allowed('count_reports.view'),
@@ -60,7 +60,7 @@ const menus = computed(() => {
                     visible: allowed('molds.view', 'molds.manage'),
                 },
                 {
-                    label: 'Fiyat listesi',
+                    label: 'Fiyat Listesi',
                     href: route('catalog-items.index'),
                     active: route().current('catalog-items.*'),
                     visible: allowed('catalog.view', 'catalog.manage'),
@@ -77,7 +77,7 @@ const menus = computed(() => {
                     visible: allowed('quotes.view', 'quotes.manage'),
                 },
                 {
-                    label: 'Teklif listesi',
+                    label: 'Teklif Listesi',
                     href: route('offer-lists.index'),
                     active: route().current('offer-lists.*'),
                     visible: allowed('quotes.view', 'quotes.manage'),
@@ -89,13 +89,13 @@ const menus = computed(() => {
                     visible: allowed('clients.view', 'clients.manage'),
                 },
                 {
-                    label: 'Müşteri siparişleri',
+                    label: 'Müşteri Siparişleri',
                     href: route('shipments.index'),
                     active: route().current('shipments.*'),
                     visible: allowed('shipments.view', 'shipments.manage'),
                 },
                 {
-                    label: 'Özel siparişler',
+                    label: 'Özel Siparişler',
                     href: route('custom-orders.index'),
                     active: route().current('custom-orders.*'),
                     visible: allowed('custom_orders.view', 'custom_orders.manage'),
@@ -118,7 +118,7 @@ const menus = computed(() => {
                     visible: allowed('factories.view', 'factories.manage'),
                 },
                 {
-                    label: 'Fabrika siparişleri',
+                    label: 'Fabrika Siparişleri',
                     href: route('factory-orders.index'),
                     active: route().current('factory-orders.*') || route().current('factory-order-forms.*'),
                     visible: allowed('factory_orders.view', 'factory_orders.manage'),
@@ -129,7 +129,7 @@ const menus = computed(() => {
             label: 'Sevkiyat',
             items: [
                 {
-                    label: 'Sevkiyat planı',
+                    label: 'Sevkiyat Planı',
                     href: route('shipment-plan.index'),
                     active: route().current('shipment-plan.*'),
                     visible: allowed('shipments.view', 'shipments.manage'),
@@ -146,7 +146,7 @@ const menus = computed(() => {
             label: 'Günlük',
             items: [
                 {
-                    label: 'Gelen giden',
+                    label: 'Gelen Giden',
                     href: route('goods-flows.index'),
                     active: route().current('goods-flows.*'),
                     visible: allowed('goods_flows.view', 'goods_flows.manage'),

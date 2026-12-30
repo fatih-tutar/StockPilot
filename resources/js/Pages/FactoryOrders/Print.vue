@@ -30,7 +30,7 @@ const printPage = () => {
 </script>
 
 <template>
-    <Head title="Malzeme talep formu" />
+    <Head title="Malzeme Talep Formu" />
 
     <AuthenticatedLayout>
         <div class="py-8 print:py-0">

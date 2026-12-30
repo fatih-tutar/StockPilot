@@ -61,13 +61,13 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Kalıbı düzenle' : 'Yeni kalıp'" />
+    <Head :title="isEdit ? 'Kalıbı Düzenle' : 'Yeni Kalıp'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? 'Kalıbı düzenle' : 'Yeni kalıp' }}
+                    {{ isEdit ? 'Kalıbı Düzenle' : 'Yeni Kalıp' }}
                 </h2>
                 <Link :href="route('molds.index')" class="text-sm text-gray-600 hover:text-gray-900">
                     Kalıplara dön

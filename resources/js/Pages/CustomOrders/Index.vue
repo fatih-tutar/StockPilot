@@ -62,13 +62,13 @@ const reopenOrder = (order) => {
 </script>
 
 <template>
-    <Head title="Özel siparişler" />
+    <Head title="Özel Siparişler" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Özel siparişler
+                    Özel Siparişler
                 </h2>
                 <Link
                     v-if="canManage"

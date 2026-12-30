@@ -29,13 +29,13 @@ const destroyForm = (form) => {
 </script>
 
 <template>
-    <Head title="Sipariş formları" />
+    <Head title="Sipariş Formları" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Sipariş formları
+                    Sipariş Formları
                 </h2>
                 <Link
                     :href="route('factory-orders.index', { factory_id: factoryId || undefined })"

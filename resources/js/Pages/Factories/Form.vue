@@ -48,13 +48,13 @@ const destroyFactory = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Fabrikayı düzenle' : 'Yeni fabrika'" />
+    <Head :title="isEdit ? 'Fabrikayı Düzenle' : 'Yeni Fabrika'" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between gap-4">
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    {{ isEdit ? factory.name : 'Yeni fabrika' }}
+                    {{ isEdit ? factory.name : 'Yeni Fabrika' }}
                 </h2>
                 <Link
                     :href="route('factories.index')"
