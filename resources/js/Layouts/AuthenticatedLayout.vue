@@ -192,14 +192,14 @@ const menus = computed(() => {
 
 <template>
     <div>
-        <div class="min-h-screen bg-gray-100 print:min-h-0">
-            <nav class="border-b border-gray-100 bg-white print:hidden">
+        <div class="min-h-screen bg-brand-mist print:min-h-0">
+            <nav class="border-b-2 border-brand-sky bg-white print:hidden">
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div class="flex h-16 items-stretch justify-between gap-4">
+                    <div class="flex h-20 items-stretch justify-between gap-4">
                         <div class="flex min-w-0 flex-1 items-stretch gap-6">
                             <div class="flex shrink-0 items-center">
                                 <Link :href="route('dashboard')">
-                                    <ApplicationLogo class="block h-9 w-9" />
+                                    <ApplicationLogo class="block h-11 w-11" />
                                 </Link>
                             </div>
 
@@ -230,8 +230,8 @@ const menus = computed(() => {
                                     :key="item.key"
                                     :href="item.href"
                                     :title="item.label"
-                                    class="inline-flex max-w-[6.25rem] flex-col items-center gap-0.5 rounded-md px-1.5 py-1 text-[10px] font-medium leading-tight text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
-                                    :class="item.active ? 'bg-gray-100 text-gray-900' : ''"
+                                    class="inline-flex max-w-[6.25rem] flex-col items-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] font-medium leading-tight text-brand-blue transition hover:bg-brand-mist hover:text-brand-navy"
+                                    :class="item.active ? 'bg-indigo-50 text-brand-navy' : ''"
                                 >
                                     <QuickAccessIcon :name="item.key" />
                                     <span class="w-full truncate text-center">{{ item.label }}</span>
@@ -244,7 +244,7 @@ const menus = computed(() => {
                                         <span class="inline-flex rounded-md">
                                             <button
                                                 type="button"
-                                                class="inline-flex items-center whitespace-nowrap rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
+                                                class="inline-flex items-center whitespace-nowrap rounded-md border border-transparent bg-white px-3 py-2 text-base font-semibold leading-4 text-brand-blue transition duration-150 ease-in-out hover:text-brand-navy focus:outline-none"
                                             >
                                                 {{ $page.props.auth.user.name }}
                                                 <svg
@@ -331,7 +331,7 @@ const menus = computed(() => {
                             Panel
                         </ResponsiveNavLink>
                         <template v-for="menu in menus" :key="menu.label">
-                            <div class="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                            <div class="px-4 pb-1 pt-4 text-sm font-semibold uppercase tracking-wide text-brand-teal">
                                 {{ menu.label }}
                             </div>
                             <ResponsiveNavLink
@@ -348,7 +348,7 @@ const menus = computed(() => {
 
                     <div class="border-t border-gray-200 pb-1 pt-4">
                         <div class="px-4">
-                            <div class="text-base font-medium text-gray-800">
+                            <div class="text-base font-medium text-brand-navy">
                                 {{ $page.props.auth.user.name }}
                             </div>
                             <div class="text-sm font-medium text-gray-500">
@@ -372,7 +372,7 @@ const menus = computed(() => {
                 </div>
             </nav>
 
-            <header v-if="$slots.header" class="bg-white shadow print:hidden">
+            <header v-if="$slots.header" class="border-b border-brand-sky/20 bg-white shadow print:hidden">
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>
@@ -392,7 +392,7 @@ const menus = computed(() => {
                         :key="item.key"
                         :href="item.href"
                         class="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium"
-                        :class="item.active ? 'text-indigo-600' : 'text-gray-500'"
+                        :class="item.active ? 'text-brand-blue' : 'text-brand-teal'"
                     >
                         <QuickAccessIcon :name="item.key" />
                         <span class="w-full truncate text-center">{{ item.label }}</span>

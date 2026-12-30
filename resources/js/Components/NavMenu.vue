@@ -22,8 +22,8 @@ const root = ref(null);
 
 const buttonClass = computed(() =>
     props.active
-        ? 'inline-flex h-full items-center gap-1 whitespace-nowrap border-b-2 border-indigo-400 px-1 pt-1 text-sm font-medium text-gray-900 focus:outline-none'
-        : 'inline-flex h-full items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700 focus:outline-none',
+        ? 'inline-flex h-full items-center gap-1 whitespace-nowrap border-b-2 border-brand-green px-1 pt-1 text-base font-semibold text-brand-navy focus:outline-none'
+        : 'inline-flex h-full items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-1 pt-1 text-base font-semibold text-brand-blue hover:border-brand-sky hover:text-brand-navy focus:outline-none',
 );
 
 const close = () => {
@@ -58,7 +58,7 @@ onUnmounted(() => {
         <button type="button" :class="buttonClass" @click="open = !open">
             {{ label }}
             <svg
-                class="h-4 w-4"
+                class="h-5 w-5"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 20 20"
                 fill="currentColor"
@@ -79,8 +79,8 @@ onUnmounted(() => {
                 v-for="item in items"
                 :key="item.href"
                 :href="item.href"
-                class="block px-4 py-2 text-sm leading-5 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
-                :class="item.active ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-gray-700'"
+                class="block px-4 py-2.5 text-base leading-5 transition duration-150 ease-in-out hover:bg-brand-mist focus:bg-brand-mist focus:outline-none"
+                :class="item.active ? 'bg-indigo-50 font-semibold text-brand-navy' : 'text-brand-blue'"
                 @click="close"
             >
                 {{ item.label }}
