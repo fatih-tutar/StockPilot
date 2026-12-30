@@ -22,6 +22,11 @@ class CategoryPolicy
         return $user->can('stock.manage');
     }
 
+    public function reorder(User $user): bool
+    {
+        return $user->can('stock.manage');
+    }
+
     public function update(User $user, Category $category): bool
     {
         return $user->can('stock.manage');

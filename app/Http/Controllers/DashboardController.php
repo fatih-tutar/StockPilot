@@ -6,13 +6,17 @@ use App\Enums\FactoryOrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\ShipmentStatus;
 use App\Enums\WorkTaskStatus;
+use App\Models\Factory;
 use App\Models\FactoryOrder;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Shipment;
 use App\Models\StockMovement;
+use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\WorkTask;
 use App\Support\AccessRoles;
+use App\Support\CategoryColumns;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +30,7 @@ class DashboardController extends Controller
         $user = $request->user();
 
         $canViewStock = $user->can('stock.view') || $user->can('stock.manage');
+        $canManageStock = $user->can('stock.manage');
         $columns = AccessRoles::visibleColumns($user);
         $canViewQuotes = $user->can('quotes.view') || $user->can('quotes.manage');
         $canViewShipments = $user->can('shipments.view') || $user->can('shipments.manage');
@@ -40,18 +45,50 @@ class DashboardController extends Controller
             'panelPageSize' => 4,
             'lowStockProducts' => $canViewStock
                 ? $this->lowStockQuery()
+                    ->with([
+                        'category:id,parent_id',
+                        'category.columnDefinitions:id,name',
+                        'category.parent:id,parent_id',
+                        'category.parent.columnDefinitions:id,name',
+                    ])
                     ->orderBy('quantity_piece')
                     ->limit(self::PanelLimit)
-                    ->get(['id', 'name', 'sku', 'quantity_piece', 'quantity_pallet', 'low_stock_threshold'])
+                    ->get([
+                        'id',
+                        'category_id',
+                        'name',
+                        'sku',
+                        'quantity_piece',
+                        'quantity_pallet',
+                        'warehouse_quantity',
+                        'low_stock_threshold',
+                        'sale_price',
+                        'default_order_quantity',
+                        'factory_id',
+                    ])
                     ->map(fn (Product $product) => [
                         'id' => $product->id,
                         'name' => $product->name,
                         'sku' => $product->sku,
                         'quantity_piece' => $columns['piece'] ? $product->quantity_piece : null,
                         'quantity_pallet' => $columns['pallet'] ? $product->quantity_pallet : null,
+                        'warehouse_quantity' => $columns['alkop'] ? $product->warehouse_quantity : null,
                         'low_stock_threshold' => $product->low_stock_threshold,
+                        'sale_price' => $product->sale_price,
+                        'default_order_quantity' => $product->default_order_quantity,
+                        'factory_id' => $product->factory_id,
+                        'actions' => $this->productRowActions($product, $user),
                     ])
                     ->values()
+                : [],
+            'factories' => $canViewStock
+                ? Factory::query()->orderBy('name')->get(['id', 'name'])
+                : [],
+            'vehicles' => $canViewStock
+                ? Vehicle::query()->orderBy('name')->get(['id', 'name'])
+                : [],
+            'staff' => $canViewStock
+                ? User::query()->orderBy('name')->get(['id', 'name'])
                 : [],
             'openQuotes' => $canViewQuotes
                 ? Quote::query()
@@ -161,6 +198,7 @@ class DashboardController extends Controller
                 : [],
             'can' => [
                 'stock' => $canViewStock,
+                'stock_manage' => $canManageStock,
                 'quotes' => $canViewQuotes,
                 'shipments' => $canViewShipments,
                 'shipments_manage' => $user->can('shipments.manage'),
@@ -176,5 +214,28 @@ class DashboardController extends Controller
             ->where('is_active', true)
             ->whereNotNull('low_stock_threshold')
             ->whereColumn('quantity_piece', '<=', 'low_stock_threshold');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function productRowActions(Product $product, User $user): array
+    {
+        $category = $product->category;
+
+        if ($category === null) {
+            return [];
+        }
+
+        $owner = $category->parent_id === null
+            ? $category
+            : ($category->parent ?? $category);
+
+        return $owner->columnDefinitions
+            ->pluck('name')
+            ->filter(fn (string $name): bool => CategoryColumns::allowed($name, $user))
+            ->intersect(['offer_button', 'order_button', 'shipment_button', 'edit_button'])
+            ->values()
+            ->all();
     }
 }

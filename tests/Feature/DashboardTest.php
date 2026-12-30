@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\FactoryOrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\ShipmentStatus;
+use App\Models\Category;
+use App\Models\CategoryColumnDefinition;
 use App\Models\Client;
 use App\Models\Factory;
 use App\Models\FactoryOrder;
@@ -12,6 +14,8 @@ use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Models\Vehicle;
+use Database\Seeders\CategoryColumnDefinitionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -97,7 +101,101 @@ class DashboardTest extends TestCase
                 ->where('factoryOrderTabs.0.status', 'open')
                 ->where('factoryOrderTabs.1.status', 'received')
                 ->where('can.shipments_manage', false)
+                ->where('can.stock_manage', false)
                 ->where('can.factory_orders', true));
+    }
+
+    public function test_dashboard_includes_product_row_actions_for_low_stock_products(): void
+    {
+        $this->seed(CategoryColumnDefinitionSeeder::class);
+
+        $permissions = [
+            'stock.view',
+            'stock.manage',
+            'quotes.manage',
+            'shipments.manage',
+            'factory_orders.manage',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission);
+        }
+
+        $user = User::factory()->create();
+        $user->givePermissionTo($permissions);
+
+        $factory = Factory::factory()->create(['name' => 'Profil Fabrikası']);
+        $vehicle = Vehicle::factory()->create(['name' => 'Kamyonet']);
+        $category = Category::factory()->create();
+        $category->columnDefinitions()->sync(
+            CategoryColumnDefinition::query()
+                ->whereIn('name', ['offer_button', 'order_button', 'shipment_button', 'edit_button'])
+                ->pluck('id'),
+        );
+
+        Product::factory()->create([
+            'category_id' => $category->id,
+            'factory_id' => $factory->id,
+            'name' => 'Low Stock Widget',
+            'quantity_piece' => 2,
+            'low_stock_threshold' => 10,
+            'sale_price' => 18.5,
+            'default_order_quantity' => 40,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('lowStockProducts', 1)
+                ->where('lowStockProducts.0.factory_id', $factory->id)
+                ->where('lowStockProducts.0.default_order_quantity', 40)
+                ->where('lowStockProducts.0.actions', [
+                    'offer_button',
+                    'order_button',
+                    'shipment_button',
+                    'edit_button',
+                ])
+                ->where('factories.0.id', $factory->id)
+                ->where('vehicles.0.id', $vehicle->id)
+                ->has('staff')
+                ->where('can.stock_manage', true));
+    }
+
+    public function test_dashboard_hides_factory_order_action_without_manage_permission(): void
+    {
+        $this->seed(CategoryColumnDefinitionSeeder::class);
+
+        Permission::findOrCreate('stock.view');
+        Permission::findOrCreate('stock.manage');
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(['stock.view', 'stock.manage']);
+
+        $category = Category::factory()->create();
+        $category->columnDefinitions()->sync(
+            CategoryColumnDefinition::query()
+                ->whereIn('name', ['order_button', 'edit_button'])
+                ->pluck('id'),
+        );
+
+        Product::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Low Stock Widget',
+            'quantity_piece' => 2,
+            'low_stock_threshold' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->where('lowStockProducts.0.actions', ['edit_button'])
+                ->where('can.stock_manage', true));
     }
 
     public function test_dashboard_shows_factory_orders_in_status_columns(): void

@@ -60,7 +60,7 @@ const money = (value) => {
         <div
             class="flex items-start justify-between gap-3 px-3"
             :class="[
-                compact ? 'py-1.5' : 'py-2.5',
+                compact ? 'py-2' : 'py-3',
                 expanded ? 'border-b border-gray-100' : '',
             ]"
         >
@@ -71,9 +71,9 @@ const money = (value) => {
                 :aria-label="expanded ? 'Sipariş detayını gizle' : 'Sipariş detayını göster'"
                 @click="toggleDetails"
             >
-                <span class="flex items-start gap-1.5">
+                <span class="flex items-start gap-2">
                     <svg
-                        class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform"
+                        class="mt-1 h-5 w-5 shrink-0 text-gray-600 transition-transform"
                         :class="expanded ? 'rotate-90' : ''"
                         viewBox="0 0 20 20"
                         fill="currentColor"
@@ -87,12 +87,15 @@ const money = (value) => {
                     </svg>
                     <span class="min-w-0">
                         <span
-                            class="block truncate font-semibold text-gray-900"
-                            :class="compact ? 'text-xs' : 'text-sm'"
+                            class="block font-semibold leading-snug text-gray-900"
+                            :class="compact ? 'text-sm' : 'text-base'"
                         >
                             {{ shipment.client?.name || 'Müşteri yok' }}
                         </span>
-                        <span class="mt-0.5 block text-xs text-gray-500">{{ shipment.ship_date }}</span>
+                        <span
+                            class="mt-0.5 block text-gray-700"
+                            :class="compact ? 'text-sm' : 'text-base'"
+                        >{{ shipment.ship_date }}</span>
                     </span>
                 </span>
             </button>
@@ -125,39 +128,45 @@ const money = (value) => {
 
         <div
             v-if="expanded"
-            class="flex-1 text-gray-700"
-            :class="compact ? 'space-y-1.5 px-3 py-1.5 text-xs' : 'space-y-2 px-3 py-2.5 text-sm'"
+            class="flex-1 text-gray-800"
+            :class="compact ? 'space-y-2 px-3 py-2 text-sm' : 'space-y-3 px-3 py-3 text-base'"
         >
-            <div class="space-y-1">
+            <div class="space-y-2.5">
                 <div
                     v-for="item in (compact ? shipment.items.slice(0, 2) : shipment.items)"
                     :key="item.id"
-                    class="flex items-start justify-between gap-2"
+                    class="flex items-start justify-between gap-3"
                 >
                     <div class="min-w-0">
-                        <p class="truncate font-medium text-gray-900">
+                        <p class="font-semibold leading-snug text-gray-900">
                             {{ item.product_name || 'Ürün yok' }}
                         </p>
-                        <p class="text-xs text-gray-500">
+                        <p
+                            class="mt-0.5 text-gray-700"
+                            :class="compact ? 'text-sm' : 'text-base'"
+                        >
                             {{ item.kind || '—' }} · {{ item.quantity_piece }} adet
                         </p>
                     </div>
-                    <p class="shrink-0 text-xs text-gray-600">{{ money(item.unit_price) }}</p>
+                    <p
+                        class="shrink-0 font-semibold text-gray-900"
+                        :class="compact ? 'text-sm' : 'text-base'"
+                    >{{ money(item.unit_price) }}</p>
                 </div>
                 <p
                     v-if="compact && shipment.items.length > 2"
-                    class="text-xs text-gray-400"
+                    class="text-sm font-medium text-gray-700"
                 >
                     +{{ shipment.items.length - 2 }} ürün daha
                 </p>
-                <p v-if="shipment.items.length === 0" class="text-xs text-gray-500">
+                <p v-if="shipment.items.length === 0" class="text-base text-gray-700">
                     Ürün yok.
                 </p>
             </div>
 
             <div
                 v-if="!compact"
-                class="space-y-0.5 border-t border-gray-100 pt-2 text-xs text-gray-500"
+                class="space-y-1.5 border-t border-gray-100 pt-2.5 text-base leading-snug text-gray-700"
             >
                 <p v-if="shipment.creator_name">Oluşturan: {{ shipment.creator_name }}</p>
                 <p v-if="shipment.ship_type">Sevk tipi: {{ shipment.ship_type }}</p>
@@ -166,7 +175,7 @@ const money = (value) => {
             </div>
             <div
                 v-else-if="shipment.vehicle || shipment.ship_type"
-                class="truncate text-xs text-gray-500"
+                class="text-sm text-gray-700"
             >
                 <span v-if="shipment.ship_type">{{ shipment.ship_type }}</span>
                 <span v-if="shipment.ship_type && shipment.vehicle"> · </span>

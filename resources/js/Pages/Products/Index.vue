@@ -32,10 +32,49 @@ const flashSuccess = computed(() => page.props.flash?.success);
 const flashError = computed(() => page.props.flash?.error);
 
 const search = ref(props.filters.search || '');
+const sort = ref(props.filters.sort || '');
 const showForm = ref(false);
 const parentCategoryId = ref('');
+const sortOptions = computed(() => {
+    const options = [{ value: '', label: 'Varsayılan sıra' }];
 
-const categoriesById = computed(() => new Map(props.categories.map((category) => [category.id, category])));
+    if (columns.value.piece) {
+        options.push(
+            { value: 'quantity_piece_asc', label: 'Adete göre artan' },
+            { value: 'quantity_piece_desc', label: 'Adete göre azalan' },
+        );
+    }
+
+    if (columns.value.alkop) {
+        options.push(
+            { value: 'warehouse_quantity_asc', label: 'Depo adete göre artan' },
+            { value: 'warehouse_quantity_desc', label: 'Depo adete göre azalan' },
+        );
+    }
+
+    if (columns.value.pallet) {
+        options.push(
+            { value: 'quantity_pallet_asc', label: 'Palete göre artan' },
+            { value: 'quantity_pallet_desc', label: 'Palete göre azalan' },
+        );
+    }
+
+    return options;
+});
+
+const categories = ref([...props.categories]);
+const reordering = ref(false);
+const dragGroup = ref(null);
+const dragIndex = ref(null);
+
+watch(
+    () => props.categories,
+    (value) => {
+        categories.value = [...value];
+    },
+);
+
+const categoriesById = computed(() => new Map(categories.value.map((category) => [category.id, category])));
 
 const rootOf = (category) => {
     let current = category;
@@ -62,12 +101,12 @@ const descendantsOf = (rootValue) => {
 
     const rootId = Number(rootValue);
 
-    return props.categories.filter(
+    return categories.value.filter(
         (category) => category.parent_id !== null && rootOf(category)?.id === rootId,
     );
 };
 
-const incomingCategory = props.categories.find(
+const incomingCategory = categories.value.find(
     (category) => String(category.id) === String(props.filters.category_id || ''),
 );
 const incomingIsSubcategory = incomingCategory?.parent_id != null;
@@ -97,7 +136,7 @@ const form = useForm({
     is_active: true,
 });
 
-const mainCategories = computed(() => props.categories.filter((category) => category.parent_id === null));
+const mainCategories = computed(() => categories.value.filter((category) => category.parent_id === null));
 
 const subcategories = computed(() => descendantsOf(parentCategoryId.value));
 
@@ -117,6 +156,68 @@ const selectMainCategory = (id) => {
 
 const selectSubcategory = (id) => {
     categoryId.value = id;
+};
+
+const moveItem = (items, from, to) => {
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+
+    return next;
+};
+
+const applyVisibleOrder = (ordered) => {
+    const orderedIds = ordered.map((category) => category.id);
+    const visibleIds = new Set(orderedIds);
+    let index = 0;
+
+    categories.value = categories.value.map((category) => {
+        if (!visibleIds.has(category.id)) {
+            return category;
+        }
+
+        const replacement = ordered[index];
+        index += 1;
+
+        return replacement;
+    });
+
+    return orderedIds;
+};
+
+const startCategoryDrag = (group, index) => {
+    if (!reordering.value) {
+        return;
+    }
+
+    dragGroup.value = group;
+    dragIndex.value = index;
+};
+
+const dropCategory = (group, index, items, rootId) => {
+    if (!reordering.value || dragGroup.value !== group || dragIndex.value === null || dragIndex.value === index) {
+        dragGroup.value = null;
+        dragIndex.value = null;
+
+        return;
+    }
+
+    const ordered = moveItem(items, dragIndex.value, index);
+    const ids = applyVisibleOrder(ordered);
+
+    dragGroup.value = null;
+    dragIndex.value = null;
+
+    router.post(
+        route('categories.reorder'),
+        {
+            root_id: rootId,
+            ids,
+        },
+        {
+            preserveScroll: true,
+        },
+    );
 };
 
 const actionNames = ['offer_button', 'order_button', 'shipment_button', 'edit_button'];
@@ -139,7 +240,7 @@ const actionsFor = (product) => {
         return props.sheet.actions;
     }
 
-    const category = props.categories.find(
+    const category = categories.value.find(
         (item) => String(item.id) === String(product.category?.id),
     );
 
@@ -205,7 +306,7 @@ onMounted(() => {
 });
 
 const selectedCategory = computed(() =>
-    props.categories.find((category) => String(category.id) === String(form.category_id)),
+    categories.value.find((category) => String(category.id) === String(form.category_id)),
 );
 
 const selectedFields = computed(() => selectedCategory.value?.fields ?? []);
@@ -284,13 +385,14 @@ const submit = () => {
 };
 
 watch(
-    [search, categoryId],
+    [search, categoryId, sort],
     () => {
         router.get(
             route('products.index'),
             {
                 search: search.value || undefined,
                 category_id: categoryId.value || undefined,
+                sort: sort.value || undefined,
             },
             {
                 preserveState: true,
@@ -333,57 +435,103 @@ watch(
                 </div>
 
                 <div class="flex flex-col gap-4 bg-white p-4 shadow-sm sm:rounded-lg">
-                    <div class="flex flex-col gap-4 md:flex-row md:items-end">
-                        <div class="flex w-full shrink-0 flex-col gap-2 md:w-64">
-                            <InputLabel for="search" value="Ara" />
-                            <TextInput
-                                id="search"
-                                v-model="search"
-                                class="block w-full"
-                                placeholder="Ad veya kod"
-                            />
-                        </div>
-                        <div class="flex min-w-0 flex-1 flex-col gap-2">
-                            <p class="text-sm font-medium text-gray-700">Ana kategori</p>
-                            <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ana kategori">
-                                <button
-                                    v-for="category in mainCategories"
-                                    :key="category.id"
-                                    type="button"
-                                    role="tab"
-                                    class="rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                                    :class="
-                                        String(filterParentId) === String(category.id)
-                                            ? 'bg-gray-800 text-white'
-                                            : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                                    "
-                                    :aria-selected="String(filterParentId) === String(category.id)"
-                                    @click="selectMainCategory(category.id)"
-                                >
-                                    {{ category.name }}
-                                </button>
+                    <div class="flex items-start gap-3">
+                        <div class="flex min-w-0 flex-1 flex-col gap-4">
+                            <div class="flex flex-col gap-4 md:flex-row md:items-end">
+                                <div class="flex w-full shrink-0 flex-col gap-2 md:w-64">
+                                    <InputLabel for="search" value="Ara" />
+                                    <TextInput
+                                        id="search"
+                                        v-model="search"
+                                        class="block w-full"
+                                        placeholder="Ad veya kod"
+                                    />
+                                </div>
+                                <div class="flex w-full shrink-0 flex-col gap-2 md:w-56">
+                                    <InputLabel for="sort" value="Sıralama" />
+                                    <select
+                                        id="sort"
+                                        v-model="sort"
+                                        class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                        <option
+                                            v-for="option in sortOptions"
+                                            :key="option.value"
+                                            :value="option.value"
+                                        >
+                                            {{ option.label }}
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="flex min-w-0 flex-1 flex-col gap-2">
+                                    <p class="text-sm font-medium text-gray-700">Ana kategori</p>
+                                    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ana kategori">
+                                        <button
+                                            v-for="(category, index) in mainCategories"
+                                            :key="category.id"
+                                            type="button"
+                                            role="tab"
+                                            class="rounded-md px-4 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                            :class="[
+                                                String(filterParentId) === String(category.id)
+                                                    ? 'bg-gray-800 text-white'
+                                                    : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+                                                reordering ? 'cursor-grab ring-1 ring-indigo-200 active:cursor-grabbing' : '',
+                                            ]"
+                                            :aria-selected="String(filterParentId) === String(category.id)"
+                                            :draggable="reordering"
+                                            @click="selectMainCategory(category.id)"
+                                            @dragstart="startCategoryDrag('main', index)"
+                                            @dragover.prevent
+                                            @drop.prevent="dropCategory('main', index, mainCategories, null)"
+                                        >
+                                            {{ category.name }}
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
+                            <div v-if="filterSubcategories.length" class="flex flex-col gap-2">
+                                <p class="text-sm font-medium text-gray-700">Alt kategori</p>
+                                <div class="flex flex-wrap gap-2" role="group" aria-label="Alt kategori">
+                                    <button
+                                        v-for="(category, index) in filterSubcategories"
+                                        :key="category.id"
+                                        type="button"
+                                        class="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                        :class="[
+                                            String(categoryId) === String(category.id)
+                                                ? 'bg-gray-800 text-white'
+                                                : 'bg-brand-mist text-gray-800 hover:bg-indigo-100',
+                                            reordering ? 'cursor-grab ring-1 ring-indigo-200 active:cursor-grabbing' : '',
+                                        ]"
+                                        :aria-pressed="String(categoryId) === String(category.id)"
+                                        :draggable="reordering"
+                                        @click="selectSubcategory(category.id)"
+                                        @dragstart="startCategoryDrag('sub', index)"
+                                        @dragover.prevent
+                                        @drop.prevent="dropCategory('sub', index, filterSubcategories, Number(filterParentId))"
+                                    >
+                                        {{ category.name }}
+                                    </button>
+                                </div>
+                            </div>
+                            <p v-if="reordering" class="text-sm text-gray-500">
+                                Kategorileri sürükleyerek sırayı değiştirin.
+                            </p>
                         </div>
-                    </div>
-                    <div v-if="filterSubcategories.length" class="flex flex-col gap-2">
-                        <p class="text-sm font-medium text-gray-700">Alt kategori</p>
-                        <div class="flex flex-wrap gap-1" role="group" aria-label="Alt kategori">
-                            <button
-                                v-for="category in filterSubcategories"
-                                :key="category.id"
-                                type="button"
-                                class="whitespace-nowrap rounded border px-1 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                                :class="
-                                    String(categoryId) === String(category.id)
-                                        ? 'border-gray-800 bg-gray-800 text-white'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                                "
-                                :aria-pressed="String(categoryId) === String(category.id)"
-                                @click="selectSubcategory(category.id)"
-                            >
-                                {{ category.name }}
-                            </button>
-                        </div>
+                        <button
+                            v-if="canManage"
+                            type="button"
+                            class="mt-7 shrink-0 rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            :class="reordering ? 'bg-gray-800 text-white hover:bg-gray-800 hover:text-white' : ''"
+                            :aria-pressed="reordering"
+                            :aria-label="reordering ? 'Sıralamayı bitir' : 'Kategori sırasını düzenle'"
+                            @click="reordering = !reordering"
+                        >
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-8.5 8.5a1 1 0 0 1-.39.242l-3 1a1 1 0 0 1-1.266-1.265l1-3a1 1 0 0 1 .242-.391l8.5-8.5Z" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
 

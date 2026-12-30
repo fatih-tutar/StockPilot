@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('profile.quick-access');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::post('categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
     Route::resource('categories', CategoryController::class)->only([
         'index', 'store', 'update', 'destroy',
     ]);

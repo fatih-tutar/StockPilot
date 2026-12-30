@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Catalog\ReorderCategoriesRequest;
 use App\Http\Requests\Catalog\StoreCategoryRequest;
 use App\Http\Requests\Catalog\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Models\CategoryColumnDefinition;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,6 +70,19 @@ class CategoryController extends Controller
         return redirect()
             ->route('categories.index')
             ->with('success', 'Kategori güncellendi.');
+    }
+
+    public function reorder(ReorderCategoriesRequest $request): RedirectResponse
+    {
+        $ids = array_map(intval(...), $request->validated('ids'));
+
+        DB::transaction(function () use ($ids): void {
+            foreach ($ids as $index => $id) {
+                Category::query()->whereKey($id)->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return back()->with('success', 'Kategori sırası güncellendi.');
     }
 
     public function destroy(Category $category): RedirectResponse

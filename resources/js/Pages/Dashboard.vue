@@ -4,13 +4,22 @@ import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Modal from '@/Components/Modal.vue';
 import FactoryOrderCard from '@/Components/FactoryOrderCard.vue';
 import ShipmentOrderCard from '@/Components/ShipmentOrderCard.vue';
+import Actions from '@/Pages/Products/Actions.vue';
+import Editor from '@/Pages/Products/Editor.vue';
+import RowMenu from '@/Pages/Products/RowMenu.vue';
+import StockForm from '@/Pages/Products/StockForm.vue';
 import ShipmentForm from '@/Pages/Shipments/Form.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useShipmentOrders } from '@/composables/useShipmentOrders';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed, reactive, watch } from 'vue';
+import axios from 'axios';
+import { computed, reactive, ref, watch } from 'vue';
 
 const props = defineProps({
     lowStockProducts: { type: Array, default: () => [] },
+    factories: { type: Array, default: () => [] },
+    vehicles: { type: Array, default: () => [] },
+    staff: { type: Array, default: () => [] },
     openQuotes: { type: Array, default: () => [] },
     shipmentTabs: { type: Array, default: () => [] },
     factoryOrderTabs: { type: Array, default: () => [] },
@@ -23,6 +32,65 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const columns = computed(() => page.props.auth?.user?.columns ?? {});
+const flashSuccess = computed(() => page.props.flash?.success);
+const flashError = computed(() => page.props.flash?.error);
+
+const openForm = ref(null);
+const editor = ref(null);
+const activities = ref(null);
+const detailLoading = ref(false);
+let detailRequest = 0;
+
+const openProduct = computed(() => {
+    if (!openForm.value) {
+        return null;
+    }
+
+    return props.lowStockProducts.find((item) => item.id === openForm.value.id) ?? null;
+});
+
+const closeAction = () => {
+    openForm.value = null;
+    editor.value = null;
+    activities.value = null;
+};
+
+const selectAction = async (product, name) => {
+    if (openForm.value?.id === product.id && openForm.value?.name === name) {
+        closeAction();
+
+        return;
+    }
+
+    openForm.value = { id: product.id, name };
+    editor.value = null;
+    activities.value = null;
+
+    if (name !== 'edit' && name !== 'activity') {
+        return;
+    }
+
+    const requestId = ++detailRequest;
+    detailLoading.value = true;
+
+    try {
+        const { data } = await axios.get(route(name === 'edit' ? 'products.editor' : 'products.activities', product.id));
+
+        if (requestId !== detailRequest || openForm.value?.id !== product.id || openForm.value?.name !== name) {
+            return;
+        }
+
+        if (name === 'edit') {
+            editor.value = data;
+        } else {
+            activities.value = data;
+        }
+    } finally {
+        if (requestId === detailRequest) {
+            detailLoading.value = false;
+        }
+    }
+};
 
 const columnTone = {
     received: 'bg-sky-600 text-white',
@@ -152,10 +220,23 @@ const movementTypeLabel = (type) => {
 
         <div class="py-8">
             <div class="mx-auto max-w-[90rem] space-y-6 sm:px-6 lg:px-8">
-                <div class="grid gap-4 lg:grid-cols-2">
+                <div
+                    v-if="flashSuccess"
+                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
+                >
+                    {{ flashSuccess }}
+                </div>
+                <div
+                    v-if="flashError"
+                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                >
+                    {{ flashError }}
+                </div>
+
+                <div class="grid gap-4 lg:grid-cols-6">
                     <section
                         v-if="can.shipments"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-2"
+                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-6"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
                             <h3 class="font-medium text-gray-900">Müşteri siparişleri</h3>
@@ -219,8 +300,76 @@ const movementTypeLabel = (type) => {
                     </section>
 
                     <section
+                        v-if="can.stock"
+                        class="min-w-0 overflow-hidden bg-white shadow-sm sm:rounded-lg"
+                        :class="can.factory_orders ? 'lg:col-span-2' : 'lg:col-span-3'"
+                    >
+                        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                            <h3 class="font-medium text-gray-900">Düşük stok ürünler</h3>
+                            <Link
+                                :href="route('products.index', columns.piece ? { sort: 'quantity_piece_asc' } : {})"
+                                class="text-sm text-indigo-600 hover:text-indigo-800"
+                            >
+                                Tümü
+                            </Link>
+                        </div>
+                        <ul class="divide-y divide-gray-100 text-sm">
+                            <li
+                                v-for="product in shownLowStock"
+                                :key="product.id"
+                                class="flex items-center gap-3 px-4 py-2"
+                            >
+                                <RowMenu
+                                    :actions="product.actions || []"
+                                    :can-stock="can.stock_manage"
+                                    @select="selectAction(product, $event)"
+                                />
+                                <div class="min-w-0 flex-1">
+                                    <Link
+                                        :href="route('products.edit', product.id)"
+                                        class="font-medium text-gray-900 hover:text-indigo-700"
+                                    >
+                                        {{ product.name }}
+                                    </Link>
+                                    <p class="text-xs text-gray-500">
+                                        {{ product.sku || 'Kod yok' }}
+                                        · eşik {{ product.low_stock_threshold }}
+                                    </p>
+                                </div>
+                                <div v-if="columns.piece || columns.pallet" class="text-right">
+                                    <p v-if="columns.piece" class="font-medium text-amber-800">
+                                        {{ product.quantity_piece }} adet
+                                    </p>
+                                    <p v-if="columns.pallet" class="text-xs text-gray-500">
+                                        {{ product.quantity_pallet }} palet
+                                    </p>
+                                </div>
+                            </li>
+                            <li
+                                v-if="lowStockProducts.length === 0"
+                                class="px-4 py-4 text-center text-gray-500"
+                            >
+                                Düşük stoklu ürün yok.
+                            </li>
+                        </ul>
+                        <div
+                            v-if="visibleCounts.lowStock < lowStockProducts.length"
+                            class="border-t border-gray-100 p-2"
+                        >
+                            <button
+                                type="button"
+                                class="w-full rounded-md px-3 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
+                                @click="visibleCounts.lowStock += pageSize"
+                            >
+                                Devamını göster
+                            </button>
+                        </div>
+                    </section>
+
+                    <section
                         v-if="can.factory_orders"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-2"
+                        class="min-w-0 overflow-hidden bg-white shadow-sm sm:rounded-lg"
+                        :class="can.stock ? 'lg:col-span-4' : 'lg:col-span-3'"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
                             <h3 class="font-medium text-gray-900">Fabrika siparişleri</h3>
@@ -274,69 +423,8 @@ const movementTypeLabel = (type) => {
                     </section>
 
                     <section
-                        v-if="can.stock"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg"
-                    >
-                        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <h3 class="font-medium text-gray-900">Düşük stok ürünler</h3>
-                            <Link
-                                :href="route('products.index')"
-                                class="text-sm text-indigo-600 hover:text-indigo-800"
-                            >
-                                Tümü
-                            </Link>
-                        </div>
-                        <ul class="divide-y divide-gray-100 text-sm">
-                            <li
-                                v-for="product in shownLowStock"
-                                :key="product.id"
-                                class="flex items-center justify-between gap-3 px-4 py-2"
-                            >
-                                <div>
-                                    <Link
-                                        :href="route('products.edit', product.id)"
-                                        class="font-medium text-gray-900 hover:text-indigo-700"
-                                    >
-                                        {{ product.name }}
-                                    </Link>
-                                    <p class="text-xs text-gray-500">
-                                        {{ product.sku || 'Kod yok' }}
-                                        · eşik {{ product.low_stock_threshold }}
-                                    </p>
-                                </div>
-                                <div v-if="columns.piece || columns.pallet" class="text-right">
-                                    <p v-if="columns.piece" class="font-medium text-amber-800">
-                                        {{ product.quantity_piece }} adet
-                                    </p>
-                                    <p v-if="columns.pallet" class="text-xs text-gray-500">
-                                        {{ product.quantity_pallet }} palet
-                                    </p>
-                                </div>
-                            </li>
-                            <li
-                                v-if="lowStockProducts.length === 0"
-                                class="px-4 py-4 text-center text-gray-500"
-                            >
-                                Düşük stoklu ürün yok.
-                            </li>
-                        </ul>
-                        <div
-                            v-if="visibleCounts.lowStock < lowStockProducts.length"
-                            class="border-t border-gray-100 p-2"
-                        >
-                            <button
-                                type="button"
-                                class="w-full rounded-md px-3 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
-                                @click="visibleCounts.lowStock += pageSize"
-                            >
-                                Devamını göster
-                            </button>
-                        </div>
-                    </section>
-
-                    <section
                         v-if="can.quotes"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg"
+                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                             <h3 class="font-medium text-gray-900">Açık teklifler</h3>
@@ -393,7 +481,7 @@ const movementTypeLabel = (type) => {
 
                     <section
                         v-if="can.work_tasks"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg"
+                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                             <h3 class="font-medium text-gray-900">Önümüzdeki işler</h3>
@@ -446,7 +534,7 @@ const movementTypeLabel = (type) => {
 
                     <section
                         v-if="can.stock"
-                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg"
+                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-3"
                     >
                         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                             <h3 class="font-medium text-gray-900">Son stok hareketleri</h3>
@@ -503,6 +591,88 @@ const movementTypeLabel = (type) => {
                 </div>
             </div>
         </div>
+
+        <Modal :show="openForm !== null" max-width="2xl" @close="closeAction">
+            <Actions
+                v-if="openProduct && ['offer', 'order', 'ship'].includes(openForm.name)"
+                :key="openProduct.id + openForm.name"
+                :product="openProduct"
+                :actions="openProduct.actions || []"
+                :factories="factories"
+                :vehicles="vehicles"
+                :staff="staff"
+                :buttons="false"
+                :modal="true"
+                :active="openForm.name"
+                @close="closeAction"
+            />
+            <StockForm
+                v-else-if="openForm.name === 'stock' && openProduct"
+                :key="'stock-' + openProduct.id"
+                :product="openProduct"
+                @close="closeAction"
+            />
+            <Editor
+                v-else-if="openForm.name === 'edit' && editor"
+                :key="editor.product.id"
+                :product="editor.product"
+                :categories="editor.categories"
+                :fields="editor.fields"
+                :factories="editor.factories"
+                :can-manage="editor.canManage"
+                modal
+                @close="closeAction"
+            />
+            <div
+                v-else-if="openForm.name === 'activity' && activities"
+                class="max-h-[80vh] overflow-y-auto p-6"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-medium text-gray-900">Son hareketler</h2>
+                        <p class="mt-1 text-sm text-gray-500">{{ openProduct?.name }}</p>
+                    </div>
+                    <Link
+                        v-if="openProduct"
+                        :href="route('stock-activities.index', { product_id: openProduct.id })"
+                        class="text-sm text-indigo-700 hover:text-indigo-900"
+                    >
+                        Tüm işlemler
+                    </Link>
+                </div>
+                <ul class="mt-6 space-y-3 text-sm">
+                    <li
+                        v-for="activity in activities"
+                        :key="activity.id"
+                        class="rounded border border-gray-100 px-3 py-2"
+                    >
+                        <div class="font-medium text-gray-900">
+                            {{ activity.place }}
+                            · {{ activity.previous_quantity }} → {{ activity.new_quantity }}
+                            · fark {{ activity.difference > 0 ? `+${activity.difference}` : activity.difference }}
+                        </div>
+                        <div class="text-xs text-gray-500">
+                            {{ activity.recorded_at }}
+                            <span v-if="activity.user">
+                                · {{ activity.user.name }}
+                            </span>
+                        </div>
+                        <div v-if="activity.note" class="text-xs text-gray-600">
+                            {{ activity.note }}
+                        </div>
+                    </li>
+                    <li v-if="activities.length === 0" class="text-gray-500">
+                        Henüz hareket yok.
+                    </li>
+                </ul>
+                <div class="mt-6 flex justify-end">
+                    <SecondaryButton type="button" @click="closeAction">Kapat</SecondaryButton>
+                </div>
+            </div>
+            <div v-else class="p-6 text-sm text-gray-500">
+                {{ detailLoading ? 'Yükleniyor...' : 'Kayıt açılamadı.' }}
+            </div>
+        </Modal>
 
         <Modal :show="createOpen" max-width="3xl" @close="closeCreate">
             <ShipmentForm

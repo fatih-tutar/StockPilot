@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\AccessRoles;
 use App\Support\CategoryColumns;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class ProductController extends Controller
         $search = $request->string('search')->trim()->toString();
         $categoryId = $request->integer('category_id') ?: null;
         $columns = AccessRoles::visibleColumns($request->user());
+        $sort = $this->appliedProductSort($request->string('sort')->toString(), $columns);
 
         $category = $categoryId === null
             ? null
@@ -61,8 +63,7 @@ class ProductController extends Controller
                 });
             })
             ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->tap(fn (Builder $query) => $this->orderProducts($query, $sort))
             ->paginate(15)
             ->withQueryString()
             ->through(fn (Product $product) => [
@@ -90,6 +91,7 @@ class ProductController extends Controller
             'filters' => [
                 'search' => $search,
                 'category_id' => $categoryId,
+                'sort' => $sort === '' ? null : $sort,
             ],
             'categories' => $this->categoryChoices($request->user()),
             'sheet' => $category === null ? null : $sheet,
@@ -459,14 +461,56 @@ class ProductController extends Controller
     }
 
     /**
-     * @return list<array{id: int, name: string, parent_id: int|null, fields: list<string>}>
+     * @param  array{piece: bool, pallet: bool, alkop: bool, purchase: bool, sale: bool}  $columns
+     */
+    private function appliedProductSort(string $sort, array $columns): string
+    {
+        $requiredColumn = match ($sort) {
+            'quantity_piece_asc', 'quantity_piece_desc' => 'piece',
+            'warehouse_quantity_asc', 'warehouse_quantity_desc' => 'alkop',
+            'quantity_pallet_asc', 'quantity_pallet_desc' => 'pallet',
+            default => null,
+        };
+
+        if ($requiredColumn === null || ! $columns[$requiredColumn]) {
+            return '';
+        }
+
+        return $sort;
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     */
+    private function orderProducts(Builder $query, string $sort): void
+    {
+        if ($sort === '') {
+            $query->orderBy('sort_order')->orderBy('name');
+
+            return;
+        }
+
+        $column = match ($sort) {
+            'quantity_piece_asc', 'quantity_piece_desc' => 'quantity_piece',
+            'warehouse_quantity_asc', 'warehouse_quantity_desc' => 'warehouse_quantity',
+            'quantity_pallet_asc', 'quantity_pallet_desc' => 'quantity_pallet',
+        };
+
+        $query->orderBy($column, str_ends_with($sort, '_desc') ? 'desc' : 'asc')
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
+    /**
+     * @return list<array{id: int, name: string, parent_id: int|null, sort_order: int, fields: list<string>}>
      */
     private function categoryChoices(User $user): array
     {
         $categories = Category::query()
             ->with('columnDefinitions:id,name')
+            ->orderBy('sort_order')
             ->orderBy('name')
-            ->get(['id', 'name', 'parent_id']);
+            ->get(['id', 'name', 'parent_id', 'sort_order']);
         $byId = $categories->keyBy('id');
 
         return $categories->map(function (Category $category) use ($byId, $user): array {
@@ -478,6 +522,7 @@ class ProductController extends Controller
                 'id' => $category->id,
                 'name' => $category->name,
                 'parent_id' => $category->parent_id,
+                'sort_order' => $category->sort_order,
                 'fields' => $owner->columnDefinitions
                     ->pluck('name')
                     ->filter(fn (string $name): bool => CategoryColumns::allowed($name, $user))
