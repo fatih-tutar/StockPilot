@@ -67,8 +67,8 @@ const submit = () => {
 
 <template>
     <form class="max-h-[80vh] overflow-y-auto p-6" @submit.prevent="submit">
-        <p class="text-sm font-medium text-gray-500">Stok güncelle</p>
-        <h2 class="mt-1 text-2xl font-semibold text-gray-900">{{ product.name }}</h2>
+        <p class="text-xl font-semibold text-gray-900">Stok güncelle</p>
+        <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ product.name }}</h2>
 
         <div class="mt-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
             <p class="text-sm font-medium text-gray-500">Mevcut</p>

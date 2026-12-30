@@ -36,6 +36,7 @@ const flashSuccess = computed(() => page.props.flash?.success);
 const flashError = computed(() => page.props.flash?.error);
 
 const openForm = ref(null);
+const openedProduct = ref(null);
 const editor = ref(null);
 const activities = ref(null);
 const detailLoading = ref(false);
@@ -46,11 +47,12 @@ const openProduct = computed(() => {
         return null;
     }
 
-    return props.lowStockProducts.find((item) => item.id === openForm.value.id) ?? null;
+    return props.lowStockProducts.find((item) => item.id === openForm.value.id) ?? openedProduct.value;
 });
 
 const closeAction = () => {
     openForm.value = null;
+    openedProduct.value = null;
     editor.value = null;
     activities.value = null;
 };
@@ -63,6 +65,7 @@ const selectAction = async (product, name) => {
     }
 
     openForm.value = { id: product.id, name };
+    openedProduct.value = product;
     editor.value = null;
     activities.value = null;
 
@@ -629,8 +632,8 @@ const movementTypeLabel = (type) => {
             >
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-medium text-gray-900">Son hareketler</h2>
-                        <p class="mt-1 text-sm text-gray-500">{{ openProduct?.name }}</p>
+                        <p class="text-xl font-semibold text-gray-900">Son hareketler</p>
+                        <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ openProduct?.name }}</h2>
                     </div>
                     <Link
                         v-if="openProduct"

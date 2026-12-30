@@ -112,8 +112,8 @@ const destroyProduct = () => {
         @submit.prevent="submit"
     >
         <div v-if="modal">
-            <h2 class="text-lg font-medium text-gray-900">Düzenle</h2>
-            <p class="mt-1 text-sm text-gray-500">{{ product?.name }}</p>
+            <p class="text-xl font-semibold text-gray-900">Düzenle</p>
+            <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ product?.name }}</h2>
         </div>
 
         <div :class="modal ? 'mt-6 grid gap-4 md:grid-cols-2' : 'grid gap-4 md:grid-cols-2'">

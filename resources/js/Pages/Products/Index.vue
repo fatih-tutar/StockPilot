@@ -13,7 +13,7 @@ import RowMenu from '@/Pages/Products/RowMenu.vue';
 import StockForm from '@/Pages/Products/StockForm.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({
     products: { type: Object, required: true },
@@ -64,8 +64,14 @@ const sortOptions = computed(() => {
 
 const categories = ref([...props.categories]);
 const reordering = ref(false);
+const dragging = ref(false);
 const dragGroup = ref(null);
-const dragIndex = ref(null);
+const dragFrom = ref(null);
+const dragOverIndex = ref(null);
+const dragMoved = ref(false);
+let dragPointerId = null;
+let dragStartX = 0;
+let dragStartY = 0;
 
 watch(
     () => props.categories,
@@ -185,33 +191,78 @@ const applyVisibleOrder = (ordered) => {
     return orderedIds;
 };
 
-const startCategoryDrag = (group, index) => {
-    if (!reordering.value) {
+const categoryItems = (group) => (group === 'main' ? mainCategories.value : filterSubcategories.value);
+
+const categoryRootId = (group) => (group === 'main' ? null : Number(filterParentId.value));
+
+const categoryIndexFromPoint = (group, x, y) => {
+    const hit = document.elementsFromPoint(x, y)
+        .map((element) => element.closest(`[data-category-drag="${group}"]`))
+        .find((element) => element !== null);
+
+    if (!hit) {
+        return dragOverIndex.value;
+    }
+
+    return Number(hit.getAttribute('data-category-index'));
+};
+
+const resetCategoryDrag = () => {
+    dragging.value = false;
+    dragGroup.value = null;
+    dragFrom.value = null;
+    dragOverIndex.value = null;
+    dragPointerId = null;
+};
+
+const beginCategoryPointer = (event, group, index) => {
+    if (!reordering.value || event.button !== 0) {
         return;
     }
 
     dragGroup.value = group;
-    dragIndex.value = index;
+    dragFrom.value = index;
+    dragOverIndex.value = index;
+    dragMoved.value = false;
+    dragging.value = false;
+    dragPointerId = event.pointerId;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
 };
 
-const dropCategory = (group, index, items, rootId) => {
-    if (!reordering.value || dragGroup.value !== group || dragIndex.value === null || dragIndex.value === index) {
-        dragGroup.value = null;
-        dragIndex.value = null;
-
+const moveCategoryPointer = (event) => {
+    if (dragPointerId === null || event.pointerId !== dragPointerId || dragGroup.value === null) {
         return;
     }
 
-    const ordered = moveItem(items, dragIndex.value, index);
-    const ids = applyVisibleOrder(ordered);
+    const distance = Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY);
 
-    dragGroup.value = null;
-    dragIndex.value = null;
+    if (!dragging.value && distance < 5) {
+        return;
+    }
+
+    dragging.value = true;
+    dragMoved.value = true;
+
+    const nextIndex = categoryIndexFromPoint(dragGroup.value, event.clientX, event.clientY);
+
+    if (nextIndex !== null && nextIndex !== undefined && !Number.isNaN(nextIndex)) {
+        dragOverIndex.value = nextIndex;
+    }
+};
+
+const persistCategoryOrder = (group, from, to) => {
+    if (!reordering.value || from === to) {
+        return;
+    }
+
+    const ordered = moveItem(categoryItems(group), from, to);
+    const ids = applyVisibleOrder(ordered);
 
     router.post(
         route('categories.reorder'),
         {
-            root_id: rootId,
+            root_id: categoryRootId(group),
             ids,
         },
         {
@@ -220,8 +271,44 @@ const dropCategory = (group, index, items, rootId) => {
     );
 };
 
+const endCategoryPointer = (event) => {
+    if (dragPointerId === null || (event && event.pointerId !== dragPointerId)) {
+        return;
+    }
+
+    const group = dragGroup.value;
+    const from = dragFrom.value;
+    const to = dragOverIndex.value;
+    const didDrag = dragging.value;
+
+    resetCategoryDrag();
+
+    if (!didDrag || group === null || from === null || to === null) {
+        return;
+    }
+
+    persistCategoryOrder(group, from, to);
+};
+
+const onCategoryClick = (group, id) => {
+    if (dragMoved.value) {
+        dragMoved.value = false;
+
+        return;
+    }
+
+    if (group === 'main') {
+        selectMainCategory(id);
+
+        return;
+    }
+
+    selectSubcategory(id);
+};
+
 const actionNames = ['offer_button', 'order_button', 'shipment_button', 'edit_button'];
 const openForm = ref(null);
+const openedProduct = ref(null);
 const editor = ref(null);
 const activities = ref(null);
 const detailLoading = ref(false);
@@ -232,7 +319,7 @@ const openProduct = computed(() => {
         return null;
     }
 
-    return props.products.data.find((item) => item.id === openForm.value.id) ?? null;
+    return props.products.data.find((item) => item.id === openForm.value.id) ?? openedProduct.value;
 });
 
 const actionsFor = (product) => {
@@ -249,6 +336,7 @@ const actionsFor = (product) => {
 
 const closeAction = () => {
     openForm.value = null;
+    openedProduct.value = null;
     editor.value = null;
     activities.value = null;
 };
@@ -261,6 +349,7 @@ const selectAction = async (product, name) => {
     }
 
     openForm.value = { id: product.id, name };
+    openedProduct.value = product;
     editor.value = null;
     activities.value = null;
 
@@ -291,6 +380,10 @@ const selectAction = async (product, name) => {
 };
 
 onMounted(() => {
+    window.addEventListener('pointermove', moveCategoryPointer);
+    window.addEventListener('pointerup', endCategoryPointer);
+    window.addEventListener('pointercancel', endCategoryPointer);
+
     if (props.filters.category_id && !incomingIsSubcategory) {
         router.get(
             route('products.index'),
@@ -303,6 +396,12 @@ onMounted(() => {
             },
         );
     }
+});
+
+onUnmounted(() => {
+    window.removeEventListener('pointermove', moveCategoryPointer);
+    window.removeEventListener('pointerup', endCategoryPointer);
+    window.removeEventListener('pointercancel', endCategoryPointer);
 });
 
 const selectedCategory = computed(() =>
@@ -435,89 +534,60 @@ watch(
                 </div>
 
                 <div class="flex flex-col gap-4 bg-white p-4 shadow-sm sm:rounded-lg">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+                        <div class="flex w-full flex-col gap-2 sm:w-64">
+                            <InputLabel for="search" value="Ara" />
+                            <TextInput
+                                id="search"
+                                v-model="search"
+                                class="block w-full"
+                                placeholder="Ad veya kod"
+                            />
+                        </div>
+                        <div class="flex w-full flex-col gap-2 sm:w-56">
+                            <InputLabel for="sort" value="Sıralama" />
+                            <select
+                                id="sort"
+                                v-model="sort"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option
+                                    v-for="option in sortOptions"
+                                    :key="option.value"
+                                    :value="option.value"
+                                >
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="flex items-start gap-3">
-                        <div class="flex min-w-0 flex-1 flex-col gap-4">
-                            <div class="flex flex-col gap-4 md:flex-row md:items-end">
-                                <div class="flex w-full shrink-0 flex-col gap-2 md:w-64">
-                                    <InputLabel for="search" value="Ara" />
-                                    <TextInput
-                                        id="search"
-                                        v-model="search"
-                                        class="block w-full"
-                                        placeholder="Ad veya kod"
-                                    />
-                                </div>
-                                <div class="flex w-full shrink-0 flex-col gap-2 md:w-56">
-                                    <InputLabel for="sort" value="Sıralama" />
-                                    <select
-                                        id="sort"
-                                        v-model="sort"
-                                        class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                    >
-                                        <option
-                                            v-for="option in sortOptions"
-                                            :key="option.value"
-                                            :value="option.value"
-                                        >
-                                            {{ option.label }}
-                                        </option>
-                                    </select>
-                                </div>
-                                <div class="flex min-w-0 flex-1 flex-col gap-2">
-                                    <p class="text-sm font-medium text-gray-700">Ana kategori</p>
-                                    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ana kategori">
-                                        <button
-                                            v-for="(category, index) in mainCategories"
-                                            :key="category.id"
-                                            type="button"
-                                            role="tab"
-                                            class="rounded-md px-4 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                                            :class="[
-                                                String(filterParentId) === String(category.id)
-                                                    ? 'bg-gray-800 text-white'
-                                                    : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
-                                                reordering ? 'cursor-grab ring-1 ring-indigo-200 active:cursor-grabbing' : '',
-                                            ]"
-                                            :aria-selected="String(filterParentId) === String(category.id)"
-                                            :draggable="reordering"
-                                            @click="selectMainCategory(category.id)"
-                                            @dragstart="startCategoryDrag('main', index)"
-                                            @dragover.prevent
-                                            @drop.prevent="dropCategory('main', index, mainCategories, null)"
-                                        >
-                                            {{ category.name }}
-                                        </button>
-                                    </div>
-                                </div>
+                        <div class="flex min-w-0 flex-1 flex-col gap-2">
+                            <p class="text-sm font-medium text-gray-700">Ana kategori</p>
+                            <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ana kategori">
+                                <button
+                                    v-for="(category, index) in mainCategories"
+                                    :key="category.id"
+                                    type="button"
+                                    role="tab"
+                                    class="rounded-md px-4 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                    :class="[
+                                        String(filterParentId) === String(category.id)
+                                            ? 'bg-gray-800 text-white'
+                                            : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+                                        reordering ? 'cursor-grab touch-none select-none ring-1 ring-indigo-200 active:cursor-grabbing' : '',
+                                        dragging && dragGroup === 'main' && dragFrom === index ? 'opacity-50' : '',
+                                        dragging && dragGroup === 'main' && dragOverIndex === index && dragFrom !== index ? 'ring-2 ring-indigo-500' : '',
+                                    ]"
+                                    :aria-selected="String(filterParentId) === String(category.id)"
+                                    :data-category-drag="reordering ? 'main' : undefined"
+                                    :data-category-index="index"
+                                    @click="onCategoryClick('main', category.id)"
+                                    @pointerdown="beginCategoryPointer($event, 'main', index)"
+                                >
+                                    {{ category.name }}
+                                </button>
                             </div>
-                            <div v-if="filterSubcategories.length" class="flex flex-col gap-2">
-                                <p class="text-sm font-medium text-gray-700">Alt kategori</p>
-                                <div class="flex flex-wrap gap-2" role="group" aria-label="Alt kategori">
-                                    <button
-                                        v-for="(category, index) in filterSubcategories"
-                                        :key="category.id"
-                                        type="button"
-                                        class="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                                        :class="[
-                                            String(categoryId) === String(category.id)
-                                                ? 'bg-gray-800 text-white'
-                                                : 'bg-brand-mist text-gray-800 hover:bg-indigo-100',
-                                            reordering ? 'cursor-grab ring-1 ring-indigo-200 active:cursor-grabbing' : '',
-                                        ]"
-                                        :aria-pressed="String(categoryId) === String(category.id)"
-                                        :draggable="reordering"
-                                        @click="selectSubcategory(category.id)"
-                                        @dragstart="startCategoryDrag('sub', index)"
-                                        @dragover.prevent
-                                        @drop.prevent="dropCategory('sub', index, filterSubcategories, Number(filterParentId))"
-                                    >
-                                        {{ category.name }}
-                                    </button>
-                                </div>
-                            </div>
-                            <p v-if="reordering" class="text-sm text-gray-500">
-                                Kategorileri sürükleyerek sırayı değiştirin.
-                            </p>
                         </div>
                         <button
                             v-if="canManage"
@@ -533,6 +603,35 @@ watch(
                             </svg>
                         </button>
                     </div>
+                    <div v-if="filterSubcategories.length" class="flex flex-col gap-2">
+                        <p class="text-sm font-medium text-gray-700">Alt kategori</p>
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="Alt kategori">
+                            <button
+                                v-for="(category, index) in filterSubcategories"
+                                :key="category.id"
+                                type="button"
+                                class="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                :class="[
+                                    String(categoryId) === String(category.id)
+                                        ? 'bg-gray-800 text-white'
+                                        : 'bg-brand-mist text-gray-800 hover:bg-indigo-100',
+                                    reordering ? 'cursor-grab touch-none select-none ring-1 ring-indigo-200 active:cursor-grabbing' : '',
+                                    dragging && dragGroup === 'sub' && dragFrom === index ? 'opacity-50' : '',
+                                    dragging && dragGroup === 'sub' && dragOverIndex === index && dragFrom !== index ? 'ring-2 ring-indigo-500' : '',
+                                ]"
+                                :aria-pressed="String(categoryId) === String(category.id)"
+                                :data-category-drag="reordering ? 'sub' : undefined"
+                                :data-category-index="index"
+                                @click="onCategoryClick('sub', category.id)"
+                                @pointerdown="beginCategoryPointer($event, 'sub', index)"
+                            >
+                                {{ category.name }}
+                            </button>
+                        </div>
+                    </div>
+                    <p v-if="reordering" class="text-sm text-gray-500">
+                        Kategorileri sürükleyerek sırayı değiştirin.
+                    </p>
                 </div>
 
                 <div v-if="sheet" class="overflow-visible bg-white shadow-sm sm:rounded-lg">
@@ -713,8 +812,8 @@ watch(
             >
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-medium text-gray-900">Son hareketler</h2>
-                        <p class="mt-1 text-sm text-gray-500">{{ openProduct?.name }}</p>
+                        <p class="text-xl font-semibold text-gray-900">Son hareketler</p>
+                        <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ openProduct?.name }}</h2>
                     </div>
                     <Link
                         v-if="openProduct"

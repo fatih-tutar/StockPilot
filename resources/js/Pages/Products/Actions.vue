@@ -248,8 +248,8 @@ const send = (form, routeName) => {
             @submit.prevent="send(quoteForm, 'products.quote')"
         >
             <div v-if="modal">
-                <h2 class="text-lg font-medium text-gray-900">Teklif</h2>
-                <p class="mt-1 text-sm text-gray-500">{{ product.name }}</p>
+                <p class="text-xl font-semibold text-gray-900">Teklif</p>
+                <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ product.name }}</h2>
             </div>
             <div :class="modal ? 'mt-6 grid gap-4 md:grid-cols-2' : 'contents'">
             <div>
@@ -307,8 +307,8 @@ const send = (form, routeName) => {
             @submit.prevent="send(orderForm, 'products.order')"
         >
             <div v-if="modal">
-                <h2 class="text-lg font-medium text-gray-900">Fabrika siparişi</h2>
-                <p class="mt-1 text-sm text-gray-500">{{ product.name }}</p>
+                <p class="text-xl font-semibold text-gray-900">Fabrika siparişi</p>
+                <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ product.name }}</h2>
             </div>
             <div :class="modal ? 'mt-6 grid gap-4 md:grid-cols-2' : 'contents'">
             <div>
@@ -360,8 +360,8 @@ const send = (form, routeName) => {
             @submit.prevent="send(shipForm, 'products.ship')"
         >
             <div v-if="modal">
-                <h2 class="text-lg font-medium text-gray-900">Müşteri siparişi</h2>
-                <p class="mt-1 text-sm text-gray-500">{{ product.name }}</p>
+                <p class="text-xl font-semibold text-gray-900">Müşteri siparişi</p>
+                <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">{{ product.name }}</h2>
             </div>
             <div :class="modal ? 'mt-6 grid gap-4 md:grid-cols-2' : 'contents'">
             <div>

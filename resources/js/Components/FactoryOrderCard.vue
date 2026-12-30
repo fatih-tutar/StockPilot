@@ -12,15 +12,15 @@ const expanded = ref(false);
     <article class="flex flex-col rounded-md border border-gray-200 bg-white shadow-sm">
         <button
             type="button"
-            class="min-w-0 rounded px-3 py-2.5 text-left hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
+            class="min-w-0 rounded px-3 py-3 text-left hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
             :class="expanded ? 'border-b border-gray-100' : ''"
             :aria-expanded="expanded"
             :aria-label="expanded ? 'Sipariş detayını gizle' : 'Sipariş detayını göster'"
             @click="expanded = !expanded"
         >
-            <span class="flex items-start gap-1.5">
+            <span class="flex items-start gap-2">
                 <svg
-                    class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform"
+                    class="mt-1 h-5 w-5 shrink-0 text-gray-600 transition-transform"
                     :class="expanded ? 'rotate-90' : ''"
                     viewBox="0 0 20 20"
                     fill="currentColor"
@@ -33,10 +33,10 @@ const expanded = ref(false);
                     />
                 </svg>
                 <span class="min-w-0">
-                    <span class="block truncate text-sm font-semibold text-gray-900">
+                    <span class="block font-semibold leading-snug text-gray-900 text-base">
                         {{ order.factory_name || 'Fabrika yok' }}
                     </span>
-                    <span class="mt-0.5 block truncate text-xs text-gray-500">
+                    <span class="mt-0.5 block text-base text-gray-700">
                         {{ order.product_name || 'Ürün yok' }}
                     </span>
                 </span>
@@ -45,7 +45,7 @@ const expanded = ref(false);
 
         <div
             v-if="expanded"
-            class="space-y-0.5 px-3 py-2.5 text-xs text-gray-500"
+            class="space-y-1.5 px-3 py-3 text-base leading-snug text-gray-700"
         >
             <p>{{ order.quantity }} adet</p>
             <p v-if="order.length">Boy: {{ order.length }}</p>
