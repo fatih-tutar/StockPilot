@@ -16,7 +16,7 @@ import ShipmentForm from '@/Pages/Shipments/Form.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useShipmentOrders } from '@/composables/useShipmentOrders';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, reactive, ref, watch } from 'vue';
 
@@ -197,17 +197,74 @@ const closeFactoryReceive = () => {
     factoryReceiveForm.clearErrors();
 };
 
+const cloneFactoryOrderTabs = (tabs) => tabs.map((tab) => ({
+    ...tab,
+    orders: [...(tab.orders || [])],
+}));
+
+const localFactoryOrderTabs = ref(cloneFactoryOrderTabs(props.factoryOrderTabs));
+
+watch(
+    () => props.factoryOrderTabs,
+    (tabs) => {
+        localFactoryOrderTabs.value = cloneFactoryOrderTabs(tabs);
+    },
+    { deep: true },
+);
+
+const moveReceivedOrderToTop = (order) => {
+    localFactoryOrderTabs.value = localFactoryOrderTabs.value.map((tab) => {
+        if (tab.status === 'open') {
+            return {
+                ...tab,
+                orders: tab.orders.filter((item) => item.id !== order.id),
+            };
+        }
+
+        if (tab.status === 'received') {
+            const remaining = tab.orders.filter((item) => item.id !== order.id);
+
+            return {
+                ...tab,
+                orders: [
+                    {
+                        ...order,
+                        status: 'received',
+                        status_label: 'Teslim alındı',
+                    },
+                    ...remaining,
+                ],
+            };
+        }
+
+        return tab;
+    });
+};
+
 const receiveFactoryOrder = () => {
     if (!factoryReceiveOrder.value) {
         return;
     }
 
+    const receivedOrder = factoryReceiveOrder.value;
+
     factoryReceiveForm.transform((data) => ({
         destination: data.destination,
         quantity: Number(data.quantity),
-    })).post(route('factory-orders.receive', factoryReceiveOrder.value.id), {
+    })).post(route('factory-orders.receive', receivedOrder.id), {
         preserveScroll: true,
-        onSuccess: () => closeFactoryReceive(),
+        onSuccess: (page) => {
+            if (page?.props?.flash?.error) {
+                return;
+            }
+
+            moveReceivedOrderToTop(receivedOrder);
+            closeFactoryReceive();
+            router.reload({
+                only: ['factoryOrderTabs', 'lowStockProducts', 'recentMovements'],
+                preserveScroll: true,
+            });
+        },
     });
 };
 
@@ -373,11 +430,11 @@ const movementTypeLabel = (type) => {
                                 Tümü
                             </Link>
                         </div>
-                        <ul class="divide-y divide-gray-100 text-sm">
+                        <ul class="divide-y divide-gray-100 text-base">
                             <li
                                 v-for="product in shownLowStock"
                                 :key="product.id"
-                                class="flex items-center gap-3 px-4 py-2"
+                                class="flex items-center gap-3 px-4 py-2.5"
                             >
                                 <RowMenu
                                     :actions="product.actions || []"
@@ -387,20 +444,20 @@ const movementTypeLabel = (type) => {
                                 <div class="min-w-0 flex-1">
                                     <Link
                                         :href="route('products.edit', product.id)"
-                                        class="font-medium text-gray-900 hover:text-indigo-700"
+                                        class="text-lg font-semibold leading-snug text-gray-900 hover:text-indigo-700"
                                     >
                                         {{ product.name }}
                                     </Link>
-                                    <p class="text-xs text-gray-500">
+                                    <p class="text-sm text-gray-500">
                                         {{ product.sku || 'Kod yok' }}
                                         · eşik {{ product.low_stock_threshold }}
                                     </p>
                                 </div>
                                 <div v-if="columns.piece || columns.pallet" class="text-right">
-                                    <p v-if="columns.piece" class="font-medium text-amber-800">
+                                    <p v-if="columns.piece" class="text-lg font-semibold text-amber-800">
                                         {{ product.quantity_piece }} adet
                                     </p>
-                                    <p v-if="columns.pallet" class="text-xs text-gray-500">
+                                    <p v-if="columns.pallet" class="text-sm text-gray-500">
                                         {{ product.quantity_pallet }} palet
                                     </p>
                                 </div>
@@ -443,7 +500,7 @@ const movementTypeLabel = (type) => {
 
                         <div class="grid gap-3 p-3 lg:grid-cols-2">
                             <div
-                                v-for="tab in factoryOrderTabs"
+                                v-for="tab in localFactoryOrderTabs"
                                 :key="tab.status"
                                 class="min-w-0 rounded-lg bg-gray-50 shadow-sm"
                             >
@@ -497,26 +554,26 @@ const movementTypeLabel = (type) => {
                                 Tümü
                             </Link>
                         </div>
-                        <ul class="divide-y divide-gray-100 text-sm">
+                        <ul class="divide-y divide-gray-100 text-base">
                             <li
                                 v-for="quote in shownQuotes"
                                 :key="quote.id"
-                                class="flex items-center justify-between gap-3 px-4 py-2"
+                                class="flex items-center justify-between gap-3 px-4 py-2.5"
                             >
                                 <div>
                                     <Link
                                         :href="route('quotes.edit', quote.id)"
-                                        class="font-medium text-gray-900 hover:text-indigo-700"
+                                        class="text-lg font-semibold text-gray-900 hover:text-indigo-700"
                                     >
                                         {{ quote.number }}
                                     </Link>
-                                    <p class="text-xs text-gray-500">
+                                    <p class="text-sm text-gray-500">
                                         {{ quote.client_name || '—' }}
                                         · {{ quote.status_label }}
                                         · {{ quote.quote_date }}
                                     </p>
                                 </div>
-                                <p class="font-medium text-gray-900">
+                                <p class="text-lg font-semibold text-gray-900">
                                     {{ formatMoney(quote.total, quote.currency) }}
                                 </p>
                             </li>
@@ -607,21 +664,21 @@ const movementTypeLabel = (type) => {
                                 Ürünler
                             </Link>
                         </div>
-                        <ul class="divide-y divide-gray-100 text-sm">
+                        <ul class="divide-y divide-gray-100 text-base">
                             <li
                                 v-for="movement in shownMovements"
                                 :key="movement.id"
-                                class="px-4 py-2"
+                                class="px-4 py-2.5"
                             >
                                 <div class="flex items-center justify-between gap-3">
-                                    <p class="font-medium text-gray-900">
+                                    <p class="text-lg font-semibold text-gray-900">
                                         {{ movement.product_name || 'Ürün' }}
                                     </p>
-                                    <p class="text-xs text-gray-500">
+                                    <p class="text-sm text-gray-500">
                                         {{ movementTypeLabel(movement.type) }}
                                     </p>
                                 </div>
-                                <p class="mt-1 text-xs text-gray-500">
+                                <p class="mt-1 text-sm text-gray-500">
                                     <span v-if="columns.piece">adet {{ movement.quantity_piece_delta }}</span>
                                     <span v-if="columns.piece && columns.pallet"> · </span>
                                     <span v-if="columns.pallet">palet {{ movement.quantity_pallet_delta }}</span>

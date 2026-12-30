@@ -232,6 +232,36 @@ class DashboardTest extends TestCase
                 ->where('factoryOrderTabs.1.orders.0.product_name', 'Teslim alınan profil'));
     }
 
+    public function test_dashboard_lists_the_most_recently_received_factory_order_first(): void
+    {
+        $user = $this->userWithOpsPermissions();
+        $factory = Factory::factory()->create(['name' => 'Profil Fabrikası']);
+
+        $newerReceived = FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_name' => 'Yeni teslim',
+            'status' => FactoryOrderStatus::Received,
+        ]);
+        $newerReceived->forceFill(['updated_at' => now()])->saveQuietly();
+
+        $olderReceived = FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_name' => 'Eski teslim',
+            'status' => FactoryOrderStatus::Received,
+        ]);
+        $olderReceived->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->where('factoryOrderTabs.1.orders.0.product_name', 'Yeni teslim')
+                ->where('factoryOrderTabs.1.orders.0.id', $newerReceived->id)
+                ->where('factoryOrderTabs.1.orders.1.product_name', 'Eski teslim')
+                ->where('factoryOrderTabs.1.orders.1.id', $olderReceived->id));
+    }
+
     public function test_dashboard_loads_enough_shipments_for_show_more(): void
     {
         $user = $this->userWithOpsPermissions();

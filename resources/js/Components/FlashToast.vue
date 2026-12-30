@@ -64,20 +64,20 @@ onUnmounted(() => {
         >
             <div
                 v-if="visible"
-                class="pointer-events-auto flex w-[min(22rem,calc(100vw-2rem))] items-start gap-3 rounded-md border px-4 py-3 text-sm shadow-lg"
+                class="pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] items-start gap-3 rounded-md border px-5 py-4 text-lg shadow-lg"
                 :class="tone === 'error'
                     ? 'border-red-200 bg-red-50 text-red-800'
                     : 'border-green-200 bg-green-50 text-green-800'"
                 role="status"
             >
-                <p class="min-w-0 flex-1 font-medium leading-snug">{{ message }}</p>
+                <p class="min-w-0 flex-1 text-lg font-semibold leading-snug">{{ message }}</p>
                 <button
                     type="button"
                     class="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     aria-label="Kapat"
                     @click="dismiss"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
                     </svg>
                 </button>

@@ -230,6 +230,46 @@ class FactoryOrderTest extends TestCase
         $this->assertSame(FactoryOrderStatus::Received, $order->refresh()->status);
     }
 
+    public function test_receiving_an_order_lists_it_first_on_the_dashboard(): void
+    {
+        $user = $this->manager();
+        $product = Product::factory()->create([
+            'quantity_piece' => 4,
+        ]);
+        $alreadyReceived = FactoryOrder::factory()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Önceden teslim',
+            'status' => FactoryOrderStatus::Received,
+            'prepared_by_user_id' => $user->id,
+        ]);
+        $alreadyReceived->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
+
+        $openOrder = FactoryOrder::factory()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Yeni teslim alınan',
+            'quantity' => 2,
+            'status' => FactoryOrderStatus::Open,
+            'prepared_by_user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('dashboard'))
+            ->post(route('factory-orders.receive', $openOrder), [
+                'destination' => 'piece',
+                'quantity' => 2,
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->where('factoryOrderTabs.1.orders.0.id', $openOrder->id)
+                ->where('factoryOrderTabs.1.orders.0.product_name', 'Yeni teslim alınan')
+                ->where('factoryOrderTabs.1.orders.1.id', $alreadyReceived->id));
+    }
+
     public function test_receiving_into_the_warehouse_does_not_change_piece_stock(): void
     {
         $user = $this->manager();

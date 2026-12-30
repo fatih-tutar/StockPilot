@@ -67,9 +67,13 @@ const dragGroup = ref(null);
 const dragFrom = ref(null);
 const dragOverIndex = ref(null);
 const dragMoved = ref(false);
+const dragGhost = ref(null);
 let dragPointerId = null;
 let dragStartX = 0;
 let dragStartY = 0;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+let dragStartIds = [];
 
 watch(
     () => props.categories,
@@ -210,13 +214,38 @@ const resetCategoryDrag = () => {
     dragGroup.value = null;
     dragFrom.value = null;
     dragOverIndex.value = null;
+    dragGhost.value = null;
     dragPointerId = null;
+    dragStartIds = [];
+};
+
+const categoryOrderChanged = (group) => {
+    const currentIds = categoryItems(group).map((category) => category.id);
+
+    return currentIds.length !== dragStartIds.length
+        || currentIds.some((id, index) => id !== dragStartIds[index]);
+};
+
+const restoreCategoryOrder = (group) => {
+    if (dragStartIds.length === 0) {
+        return;
+    }
+
+    const byId = new Map(categoryItems(group).map((category) => [category.id, category]));
+    const ordered = dragStartIds
+        .map((id) => byId.get(id))
+        .filter((category) => category !== undefined);
+
+    applyVisibleOrder(ordered);
 };
 
 const beginCategoryPointer = (event, group, index) => {
     if (!reordering.value || event.button !== 0) {
         return;
     }
+
+    const target = event.currentTarget;
+    const rect = target.getBoundingClientRect();
 
     dragGroup.value = group;
     dragFrom.value = index;
@@ -226,6 +255,22 @@ const beginCategoryPointer = (event, group, index) => {
     dragPointerId = event.pointerId;
     dragStartX = event.clientX;
     dragStartY = event.clientY;
+    dragOffsetX = event.clientX - rect.left;
+    dragOffsetY = event.clientY - rect.top;
+    dragStartIds = categoryItems(group).map((category) => category.id);
+    dragGhost.value = {
+        name: categoryItems(group)[index]?.name || '',
+        x: rect.left,
+        y: rect.top,
+        width: rect.width,
+        height: rect.height,
+        selected: group === 'main'
+            ? String(filterParentId.value) === String(categoryItems(group)[index]?.id)
+            : String(categoryId.value) === String(categoryItems(group)[index]?.id),
+        group,
+    };
+
+    target.setPointerCapture?.(event.pointerId);
 };
 
 const moveCategoryPointer = (event) => {
@@ -242,26 +287,40 @@ const moveCategoryPointer = (event) => {
     dragging.value = true;
     dragMoved.value = true;
 
+    if (dragGhost.value) {
+        dragGhost.value = {
+            ...dragGhost.value,
+            x: event.clientX - dragOffsetX,
+            y: event.clientY - dragOffsetY,
+        };
+    }
+
     const nextIndex = categoryIndexFromPoint(dragGroup.value, event.clientX, event.clientY);
 
-    if (nextIndex !== null && nextIndex !== undefined && !Number.isNaN(nextIndex)) {
-        dragOverIndex.value = nextIndex;
-    }
-};
-
-const persistCategoryOrder = (group, from, to) => {
-    if (!reordering.value || from === to) {
+    if (nextIndex === null || nextIndex === undefined || Number.isNaN(nextIndex) || dragFrom.value === null) {
         return;
     }
 
-    const ordered = moveItem(categoryItems(group), from, to);
-    const ids = applyVisibleOrder(ordered);
+    dragOverIndex.value = nextIndex;
+
+    if (nextIndex === dragFrom.value) {
+        return;
+    }
+
+    applyVisibleOrder(moveItem(categoryItems(dragGroup.value), dragFrom.value, nextIndex));
+    dragFrom.value = nextIndex;
+};
+
+const persistCategoryOrder = (group) => {
+    if (!reordering.value || !categoryOrderChanged(group)) {
+        return;
+    }
 
     router.post(
         route('categories.reorder'),
         {
             root_id: categoryRootId(group),
-            ids,
+            ids: categoryItems(group).map((category) => category.id),
         },
         {
             preserveScroll: true,
@@ -275,17 +334,20 @@ const endCategoryPointer = (event) => {
     }
 
     const group = dragGroup.value;
-    const from = dragFrom.value;
-    const to = dragOverIndex.value;
     const didDrag = dragging.value;
+    const cancelled = event?.type === 'pointercancel';
+
+    if (cancelled && group !== null) {
+        restoreCategoryOrder(group);
+    }
 
     resetCategoryDrag();
 
-    if (!didDrag || group === null || from === null || to === null) {
+    if (!didDrag || cancelled || group === null) {
         return;
     }
 
-    persistCategoryOrder(group, from, to);
+    persistCategoryOrder(group);
 };
 
 const onCategoryClick = (group, id) => {
@@ -562,7 +624,7 @@ watch(
                                             ? 'bg-gray-800 text-white'
                                             : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
                                         reordering ? 'cursor-grab touch-none select-none ring-1 ring-indigo-200 active:cursor-grabbing' : '',
-                                        dragging && dragGroup === 'main' && dragFrom === index ? 'opacity-50' : '',
+                                        dragging && dragGroup === 'main' && dragFrom === index ? 'border-2 border-dashed border-indigo-400 opacity-30' : '',
                                         dragging && dragGroup === 'main' && dragOverIndex === index && dragFrom !== index ? 'ring-2 ring-indigo-500' : '',
                                     ]"
                                     :aria-selected="String(filterParentId) === String(category.id)"
@@ -602,7 +664,7 @@ watch(
                                         ? 'bg-gray-800 text-white'
                                         : 'bg-brand-mist text-gray-800 hover:bg-indigo-100',
                                     reordering ? 'cursor-grab touch-none select-none ring-1 ring-indigo-200 active:cursor-grabbing' : '',
-                                    dragging && dragGroup === 'sub' && dragFrom === index ? 'opacity-50' : '',
+                                    dragging && dragGroup === 'sub' && dragFrom === index ? 'border-2 border-dashed border-indigo-400 opacity-30' : '',
                                     dragging && dragGroup === 'sub' && dragOverIndex === index && dragFrom !== index ? 'ring-2 ring-indigo-500' : '',
                                 ]"
                                 :aria-pressed="String(categoryId) === String(category.id)"
@@ -1078,5 +1140,28 @@ watch(
                 </div>
             </form>
         </Modal>
+
+        <Teleport to="body">
+            <div
+                v-if="dragging && dragGhost"
+                class="pointer-events-none fixed z-[80] flex items-center rounded-md px-4 py-2.5 font-medium shadow-lg ring-2 ring-indigo-500"
+                :class="[
+                    dragGhost.group === 'sub' ? 'whitespace-nowrap text-sm' : 'text-base',
+                    dragGhost.selected
+                        ? 'bg-gray-800 text-white'
+                        : dragGhost.group === 'sub'
+                            ? 'bg-brand-mist text-gray-800'
+                            : 'bg-gray-100 text-gray-800',
+                ]"
+                :style="{
+                    left: `${dragGhost.x}px`,
+                    top: `${dragGhost.y}px`,
+                    minWidth: `${dragGhost.width}px`,
+                    minHeight: `${dragGhost.height}px`,
+                }"
+            >
+                {{ dragGhost.name }}
+            </div>
+        </Teleport>
     </AuthenticatedLayout>
 </template>

@@ -142,7 +142,11 @@ class DashboardController extends Controller
                         'orders' => FactoryOrder::query()
                             ->with(['sourceFactory:id,name', 'preparedBy:id,name'])
                             ->where('status', $status)
-                            ->latest('id')
+                            ->when(
+                                $status === FactoryOrderStatus::Received,
+                                fn ($query) => $query->latest('updated_at')->latest('id'),
+                                fn ($query) => $query->latest('id'),
+                            )
                             ->limit(self::PanelLimit)
                             ->get()
                             ->map(fn (FactoryOrder $order) => [
