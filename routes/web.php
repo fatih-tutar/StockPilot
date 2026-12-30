@@ -20,6 +20,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\ShipmentPlanController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StockActivityController;
 use App\Http\Controllers\VehicleController;
@@ -152,6 +153,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('shipments.create-data');
     Route::get('shipments/archive', [ShipmentController::class, 'archive'])
         ->name('shipments.archive');
+    Route::get('shipment-plan', [ShipmentPlanController::class, 'index'])
+        ->name('shipment-plan.index');
+    Route::post('shipment-plan', [ShipmentPlanController::class, 'store'])
+        ->name('shipment-plan.store');
+    Route::patch('shipment-plan/{shipment}', [ShipmentPlanController::class, 'update'])
+        ->name('shipment-plan.update');
+    Route::post('shipment-plan/{shipment}/remove', [ShipmentPlanController::class, 'remove'])
+        ->name('shipment-plan.remove');
+    Route::post('shipment-plan/vehicles/{vehicle}/clear', [ShipmentPlanController::class, 'clear'])
+        ->name('shipment-plan.clear');
+    Route::get('shipment-plan/vehicles/{vehicle}/print', [ShipmentPlanController::class, 'print'])
+        ->name('shipment-plan.print');
     Route::get('shipments/{shipment}/editor', [ShipmentController::class, 'editor'])
         ->name('shipments.editor');
     Route::get('shipments/{shipment}/print', [ShipmentController::class, 'print'])

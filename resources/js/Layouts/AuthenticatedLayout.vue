@@ -129,6 +129,12 @@ const menus = computed(() => {
             label: 'Sevkiyat',
             items: [
                 {
+                    label: 'Sevkiyat planı',
+                    href: route('shipment-plan.index'),
+                    active: route().current('shipment-plan.*'),
+                    visible: allowed('shipments.view', 'shipments.manage'),
+                },
+                {
                     label: 'Araçlar',
                     href: route('vehicles.index'),
                     active: route().current('vehicles.*'),

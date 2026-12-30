@@ -331,8 +331,10 @@ class ShipmentTest extends TestCase
         $this->assertSame($vehicle->id, $open->vehicle_id);
         $this->assertSame('Tarafımızca sevk', $open->ship_type?->value);
         $this->assertSame('2021-01-01', $open->ship_date->toDateString());
-        $this->assertStringContainsString('Kapı önü', (string) $open->notes);
-        $this->assertStringContainsString('Manuel kayıt', (string) $open->notes);
+        $this->assertSame('Kapı önü', $open->notes);
+        $this->assertTrue($open->is_manual);
+        $this->assertTrue($open->on_shipment_plan);
+        $this->assertSame('25.000', $open->weight_kg);
         $this->assertCount(2, $open->items);
         $this->assertSame($product->id, $open->items[0]->product_id);
         $this->assertSame(6, $open->items[0]->quantity_piece);

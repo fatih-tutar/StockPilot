@@ -6,6 +6,7 @@ use App\Enums\ShipmentStatus;
 use App\Enums\ShipmentType;
 use App\Models\Concerns\AssignsCurrentCompany;
 use Database\Factories\ShipmentFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,9 @@ class Shipment extends Model
         'shipping_address',
         'ship_type',
         'notes',
+        'is_manual',
+        'on_shipment_plan',
+        'weight_kg',
     ];
 
     protected function casts(): array
@@ -42,7 +46,28 @@ class Shipment extends Model
             'ship_type' => ShipmentType::class,
             'ship_date' => 'date',
             'delivery_date' => 'date',
+            'is_manual' => 'boolean',
+            'on_shipment_plan' => 'boolean',
+            'weight_kg' => 'decimal:3',
         ];
+    }
+
+    /**
+     * @param  Builder<Shipment>  $query
+     * @return Builder<Shipment>
+     */
+    public function scopeCustomerOrders(Builder $query): Builder
+    {
+        return $query->where('is_manual', false);
+    }
+
+    /**
+     * @param  Builder<Shipment>  $query
+     * @return Builder<Shipment>
+     */
+    public function scopeListedOnPlan(Builder $query): Builder
+    {
+        return $query->where('on_shipment_plan', true);
     }
 
     public function client(): BelongsTo
@@ -126,5 +151,28 @@ class Shipment extends Model
                 'unit_price' => $item->unit_price,
             ])->values(),
         ];
+    }
+
+    public function planWeightKg(): ?float
+    {
+        if ($this->weight_kg !== null) {
+            return round((float) $this->weight_kg, 3);
+        }
+
+        $total = 0.0;
+        $hasWeight = false;
+
+        foreach ($this->items as $item) {
+            $unitWeight = $item->product?->unit_weight_kg;
+
+            if ($unitWeight === null) {
+                continue;
+            }
+
+            $hasWeight = true;
+            $total += (float) $unitWeight * $item->quantity_piece;
+        }
+
+        return $hasWeight ? round($total, 3) : null;
     }
 }

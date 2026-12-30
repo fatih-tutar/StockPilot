@@ -118,6 +118,7 @@ class DashboardController extends Controller
                         'status' => $status->value,
                         'label' => $status->label(),
                         'shipments' => Shipment::query()
+                            ->customerOrders()
                             ->with(Shipment::boardRelations())
                             ->where('status', $status)
                             ->latest('ship_date')

@@ -261,6 +261,7 @@ class ShipmentController extends Controller
     private function shipmentQuery(ShipmentStatus $status, string $search)
     {
         return Shipment::query()
+            ->customerOrders()
             ->with(Shipment::boardRelations())
             ->where('status', $status)
             ->when($search !== '', function ($query) use ($search) {

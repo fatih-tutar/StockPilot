@@ -2319,11 +2319,10 @@ class ImportLegacyCatalog extends Command
             $companyId = (int) ($row['sirket_id'] ?? 0);
             $legacyVehicleId = (int) ($row['arac_id'] ?? 0);
             $vehicleId = isset($vehicleIds[$legacyVehicleId]) ? $legacyVehicleId : null;
-            $notes = array_values(array_filter([
-                $this->blankToNull($row['aciklama'] ?? null),
-                ($row['manuel'] ?? '0') === '1' ? 'Manuel kayıt' : null,
-                $this->blankToNull($row['kilolar'] ?? null) !== null ? 'Kilo: '.trim((string) $row['kilolar']) : null,
-            ]));
+            $notes = $this->blankToNull($row['aciklama'] ?? null);
+            $isManual = ($row['manuel'] ?? '0') === '1';
+            $onShipmentPlan = ($row['nakliye_durumu'] ?? '0') === '0';
+            $weightKg = $this->legacyShipmentWeight($row['kilolar'] ?? null);
             $status = match ($row['durum'] ?? '0') {
                 '1' => ShipmentStatus::Preparing->value,
                 '2' => ShipmentStatus::Invoiced->value,
@@ -2367,7 +2366,10 @@ class ImportLegacyCatalog extends Command
                 'driver_name' => null,
                 'shipping_address' => null,
                 'ship_type' => $shipTypes[$row['sevk_tipi'] ?? ''] ?? null,
-                'notes' => $notes === [] ? null : implode("\n", $notes),
+                'notes' => $notes,
+                'is_manual' => $isManual,
+                'on_shipment_plan' => $onShipmentPlan,
+                'weight_kg' => $weightKg,
                 'created_at' => $recordedAt,
                 'updated_at' => $recordedAt,
                 'deleted_at' => $deleted ? $recordedAt : null,
@@ -2994,6 +2996,30 @@ class ImportLegacyCatalog extends Command
     private function integer(?string $value): int
     {
         return (int) trim((string) $value);
+    }
+
+    private function legacyShipmentWeight(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        $parts = preg_split('/\s*,\s*/', $value) ?: [];
+        $total = 0.0;
+        $found = false;
+
+        foreach ($parts as $part) {
+            if ($part === '' || ! is_numeric($part)) {
+                continue;
+            }
+
+            $total += (float) $part;
+            $found = true;
+        }
+
+        return $found ? number_format($total, 3, '.', '') : null;
     }
 
     private function optionalDate(?string $value): ?string

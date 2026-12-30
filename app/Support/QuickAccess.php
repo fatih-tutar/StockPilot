@@ -136,6 +136,14 @@ class QuickAccess
                 'always' => false,
             ],
             [
+                'key' => 'shipment-plan',
+                'label' => 'Sevkiyat Planı',
+                'group' => 'Sevkiyat',
+                'route' => 'shipment-plan.index',
+                'permissions' => ['shipments.view', 'shipments.manage'],
+                'always' => false,
+            ],
+            [
                 'key' => 'vehicles',
                 'label' => 'Araçlar',
                 'group' => 'Sevkiyat',

@@ -30,6 +30,18 @@ class ShipmentFactory extends Factory
             'driver_name' => null,
             'shipping_address' => null,
             'notes' => null,
+            'is_manual' => false,
+            'on_shipment_plan' => true,
+            'weight_kg' => null,
         ];
+    }
+
+    public function manual(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_manual' => true,
+            'ship_type' => null,
+            'weight_kg' => 25,
+        ]);
     }
 }

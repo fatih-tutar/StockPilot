@@ -392,6 +392,7 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($request, $product, $client, $data): void {
             $shipment = Shipment::query()
+                ->customerOrders()
                 ->where('client_id', $client->id)
                 ->where('status', ShipmentStatus::Received)
                 ->latest('id')
