@@ -153,6 +153,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('shipments.create-data');
     Route::get('shipments/archive', [ShipmentController::class, 'archive'])
         ->name('shipments.archive');
+    Route::get('shipments/invoiced-list', [ShipmentController::class, 'invoicedList'])
+        ->name('shipments.invoiced-list');
     Route::get('shipment-plan', [ShipmentPlanController::class, 'index'])
         ->name('shipment-plan.index');
     Route::post('shipment-plan', [ShipmentPlanController::class, 'store'])

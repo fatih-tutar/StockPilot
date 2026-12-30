@@ -48,7 +48,7 @@ class DashboardController extends Controller
             'lowStockProducts' => $canViewStock
                 ? $this->lowStockQuery()
                     ->with([
-                        'category:id,parent_id',
+                        'category:id,parent_id,name',
                         'category.columnDefinitions:id,name',
                         'category.parent:id,parent_id',
                         'category.parent.columnDefinitions:id,name',
@@ -59,7 +59,6 @@ class DashboardController extends Controller
                         'id',
                         'category_id',
                         'name',
-                        'sku',
                         'quantity_piece',
                         'quantity_pallet',
                         'warehouse_quantity',
@@ -71,7 +70,7 @@ class DashboardController extends Controller
                     ->map(fn (Product $product) => [
                         'id' => $product->id,
                         'name' => $product->name,
-                        'sku' => $product->sku,
+                        'category_name' => $product->category?->name,
                         'quantity_piece' => $columns['piece'] ? $product->quantity_piece : null,
                         'quantity_pallet' => $columns['pallet'] ? $product->quantity_pallet : null,
                         'warehouse_quantity' => $columns['alkop'] ? $product->warehouse_quantity : null,

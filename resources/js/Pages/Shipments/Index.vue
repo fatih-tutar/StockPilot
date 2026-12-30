@@ -119,10 +119,23 @@ const showMoreInvoiced = () => {
                         class="min-w-0 rounded-lg bg-gray-50 shadow-sm"
                     >
                         <header
-                            class="rounded-t-lg px-4 py-3 text-center text-base font-semibold"
+                            class="relative rounded-t-lg px-4 py-3 text-center text-base font-semibold"
                             :class="columnTone[column.status] || 'bg-gray-700 text-white'"
                         >
                             {{ column.label }}
+                            <a
+                                v-if="column.status === 'invoiced'"
+                                :href="route('shipments.invoiced-list')"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Ürün listesini yazdır"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-white/90 hover:text-white"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5" aria-hidden="true">
+                                    <path d="M7 3.75A.75.75 0 0 1 7.75 3h8.5a.75.75 0 0 1 .75.75V7h1.25A2.75 2.75 0 0 1 21 9.75v5.5A2.75 2.75 0 0 1 18.25 18H17v2.25a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75V18H5.75A2.75 2.75 0 0 1 3 15.25v-5.5A2.75 2.75 0 0 1 5.75 7H7V3.75Zm1.5 3.25h7V4.5h-7V7Zm0 8.5v4h7v-4h-7Zm8.5-4.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" />
+                                </svg>
+                                <span class="sr-only">Ürün listesini yazdır</span>
+                            </a>
                         </header>
 
                         <div class="space-y-3 p-3">

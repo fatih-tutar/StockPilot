@@ -8,6 +8,7 @@ use App\Http\Requests\Shipments\StoreShipmentRequest;
 use App\Http\Requests\Shipments\UpdateShipmentRequest;
 use App\Http\Requests\Shipments\UpdateShipmentStatusRequest;
 use App\Models\Company;
+use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\ShipmentItem;
 use App\Models\Vehicle;
@@ -69,6 +70,78 @@ class ShipmentController extends Controller
                 'search' => $search,
             ],
             'canManage' => $request->user()->can('shipments.manage'),
+        ]);
+    }
+
+    public function invoicedList(): Response
+    {
+        $this->authorize('viewAny', Shipment::class);
+
+        $productIds = ShipmentItem::query()
+            ->whereNotNull('product_id')
+            ->whereHas('shipment', function (Builder $query): void {
+                $query->customerOrders()->where('status', ShipmentStatus::Invoiced);
+            })
+            ->distinct()
+            ->pluck('product_id');
+
+        $products = Product::query()
+            ->with([
+                'category:id,parent_id,name',
+                'category.parent:id,name',
+            ])
+            ->whereIn('id', $productIds)
+            ->get(['id', 'category_id', 'name', 'warehouse_quantity', 'quantity_pallet', 'shelf']);
+
+        $groupedProducts = [];
+
+        foreach ($products as $product) {
+            $category = $product->category;
+            $mainId = $category?->parent_id ?? $category?->id ?? 0;
+            $subId = $category?->parent_id !== null ? $category->id : 0;
+
+            if (! isset($groupedProducts[$mainId])) {
+                $groupedProducts[$mainId] = [
+                    'name' => $category?->parent?->name ?? $category?->name ?? 'Kategorisiz',
+                    'subs' => [],
+                ];
+            }
+
+            if (! isset($groupedProducts[$mainId]['subs'][$subId])) {
+                $groupedProducts[$mainId]['subs'][$subId] = [
+                    'name' => $category?->parent_id !== null
+                        ? ($category->name ?: 'Alt Kategorisiz')
+                        : 'Alt Kategorisiz',
+                    'products' => [],
+                ];
+            }
+
+            $groupedProducts[$mainId]['subs'][$subId]['products'][] = [
+                'name' => $product->name,
+                'warehouse' => $product->warehouse_quantity ?? 0,
+                'pallet' => $product->quantity_pallet ?? 0,
+                'shelf' => $product->shelf,
+            ];
+        }
+
+        uasort($groupedProducts, fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']));
+
+        foreach ($groupedProducts as &$mainGroup) {
+            uasort($mainGroup['subs'], fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']));
+
+            foreach ($mainGroup['subs'] as &$subGroup) {
+                usort($subGroup['products'], fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']));
+                $subGroup['products'] = array_values($subGroup['products']);
+            }
+            unset($subGroup);
+
+            $mainGroup['subs'] = array_values($mainGroup['subs']);
+        }
+        unset($mainGroup);
+
+        return Inertia::render('Shipments/InvoicedList', [
+            'groups' => array_values($groupedProducts),
+            'reportDate' => now()->timezone('Europe/Istanbul')->format('d.m.Y'),
         ]);
     }
 

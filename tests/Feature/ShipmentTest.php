@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\ShipmentStatus;
+use App\Models\Category;
 use App\Models\Client;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Shipment;
+use App\Models\ShipmentItem;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -235,6 +237,102 @@ class ShipmentTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Shipments/Print')
                 ->where('shipment.id', $shipment->id));
+    }
+
+    public function test_invoiced_list_requires_permission(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('shipments.invoiced-list'))
+            ->assertForbidden();
+    }
+
+    public function test_invoiced_list_groups_unique_products_from_invoiced_customer_orders(): void
+    {
+        $this->travelTo('2026-12-30 12:00:00');
+
+        $user = $this->userWithShipmentsPermission();
+        $main = Category::factory()->create(['name' => 'PRES PROFİL']);
+        $sub = Category::factory()->create([
+            'parent_id' => $main->id,
+            'name' => 'BORU',
+        ]);
+        $shared = Product::factory()->create([
+            'category_id' => $sub->id,
+            'name' => '20*2mm',
+            'warehouse_quantity' => 14,
+            'quantity_pallet' => 2,
+            'shelf' => 'A3',
+        ]);
+        $onlyPreparing = Product::factory()->create([
+            'category_id' => $sub->id,
+            'name' => 'Hazırlanan ürün',
+        ]);
+        $manualProduct = Product::factory()->create([
+            'category_id' => $sub->id,
+            'name' => 'Manuel ürün',
+        ]);
+        $deleted = Product::factory()->create([
+            'category_id' => $sub->id,
+            'name' => 'Silinmiş ürün',
+        ]);
+
+        $firstInvoice = Shipment::factory()->create([
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Invoiced,
+        ]);
+        $secondInvoice = Shipment::factory()->create([
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Invoiced,
+        ]);
+        $preparing = Shipment::factory()->create([
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Preparing,
+        ]);
+        $manual = Shipment::factory()->manual()->create([
+            'user_id' => $user->id,
+            'status' => ShipmentStatus::Invoiced,
+        ]);
+
+        ShipmentItem::factory()->create([
+            'shipment_id' => $firstInvoice->id,
+            'product_id' => $shared->id,
+        ]);
+        ShipmentItem::factory()->create([
+            'shipment_id' => $secondInvoice->id,
+            'product_id' => $shared->id,
+        ]);
+        ShipmentItem::factory()->create([
+            'shipment_id' => $firstInvoice->id,
+            'product_id' => $deleted->id,
+        ]);
+        ShipmentItem::factory()->create([
+            'shipment_id' => $preparing->id,
+            'product_id' => $onlyPreparing->id,
+        ]);
+        ShipmentItem::factory()->create([
+            'shipment_id' => $manual->id,
+            'product_id' => $manualProduct->id,
+        ]);
+
+        $deleted->delete();
+
+        $this->actingAs($user)
+            ->get(route('shipments.invoiced-list'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Shipments/InvoicedList')
+                ->where('reportDate', '30.12.2026')
+                ->has('groups', 1)
+                ->where('groups.0.name', 'PRES PROFİL')
+                ->has('groups.0.subs', 1)
+                ->where('groups.0.subs.0.name', 'BORU')
+                ->has('groups.0.subs.0.products', 1)
+                ->where('groups.0.subs.0.products.0.name', '20*2mm')
+                ->where('groups.0.subs.0.products.0.warehouse', 14)
+                ->where('groups.0.subs.0.products.0.pallet', 2)
+                ->where('groups.0.subs.0.products.0.shelf', 'A3'));
     }
 
     public function test_create_form_data_requires_manage_permission(): void

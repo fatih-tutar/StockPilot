@@ -128,7 +128,7 @@ class DashboardTest extends TestCase
 
         $factory = Factory::factory()->create(['name' => 'Profil Fabrikası']);
         $vehicle = Vehicle::factory()->create(['name' => 'Kamyonet']);
-        $category = Category::factory()->create();
+        $category = Category::factory()->create(['name' => 'PRES PROFİL']);
         $category->columnDefinitions()->sync(
             CategoryColumnDefinition::query()
                 ->whereIn('name', ['offer_button', 'order_button', 'shipment_button', 'edit_button'])
@@ -152,6 +152,8 @@ class DashboardTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Dashboard')
                 ->has('lowStockProducts', 1)
+                ->where('lowStockProducts.0.category_name', 'PRES PROFİL')
+                ->missing('lowStockProducts.0.sku')
                 ->where('lowStockProducts.0.factory_id', $factory->id)
                 ->where('lowStockProducts.0.default_order_quantity', 40)
                 ->where('lowStockProducts.0.actions', [
