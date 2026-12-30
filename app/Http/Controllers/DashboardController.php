@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FactoryOrderDestination;
 use App\Enums\FactoryOrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\ShipmentStatus;
@@ -35,6 +36,7 @@ class DashboardController extends Controller
         $canViewQuotes = $user->can('quotes.view') || $user->can('quotes.manage');
         $canViewShipments = $user->can('shipments.view') || $user->can('shipments.manage');
         $canViewFactoryOrders = $user->can('factory_orders.view') || $user->can('factory_orders.manage');
+        $canManageFactoryOrders = $user->can('factory_orders.manage');
         $canViewWorkTasks = $user->can('work_tasks.view') || $user->can('work_tasks.manage');
 
         if ($canViewWorkTasks) {
@@ -129,6 +131,9 @@ class DashboardController extends Controller
                     ->values()
                     ->all()
                 : [],
+            'factoryOrderDestinations' => $canManageFactoryOrders
+                ? FactoryOrderDestination::options()
+                : [],
             'factoryOrderTabs' => $canViewFactoryOrders
                 ? collect(FactoryOrderStatus::cases())
                     ->map(fn (FactoryOrderStatus $status) => [
@@ -203,6 +208,7 @@ class DashboardController extends Controller
                 'shipments' => $canViewShipments,
                 'shipments_manage' => $user->can('shipments.manage'),
                 'factory_orders' => $canViewFactoryOrders,
+                'factory_orders_manage' => $canManageFactoryOrders,
                 'work_tasks' => $canViewWorkTasks,
             ],
         ]);

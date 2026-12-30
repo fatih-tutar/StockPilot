@@ -1,7 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 
 const props = defineProps({
     upcoming: { type: Array, required: true },
@@ -12,8 +11,6 @@ const props = defineProps({
     canManage: { type: Boolean, required: true },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
 
 const rules = [
     'İzin girişleri yalnızca 1 Ocak ile 31 Mart arasında yapılabilir. Bu tarihlerin dışında yöneticinizle görüşün.',
@@ -60,13 +57,6 @@ const remove = (leave) => {
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-                <p
-                    v-if="flashSuccess"
-                    class="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-                >
-                    {{ flashSuccess }}
-                </p>
-
                 <div class="flex items-center gap-3">
                     <label for="year" class="text-sm text-gray-700">Yıl</label>
                     <select

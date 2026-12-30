@@ -19,13 +19,11 @@ const props = defineProps({
 const page = usePage();
 const columns = computed(() => page.props.auth?.user?.columns ?? {});
 const seesStockNumbers = computed(() => columns.value.piece || columns.value.pallet || columns.value.alkop);
-const flashSuccess = computed(() => page.props.flash?.success);
 const canOrder = computed(() => {
     const permissions = page.props.auth?.user?.permissions || [];
 
     return permissions.includes('factory_orders.manage');
 });
-const flashError = computed(() => page.props.flash?.error);
 const isEdit = computed(() => !!props.product?.id);
 
 const adjustForm = useForm({
@@ -77,18 +75,6 @@ const submitAdjust = () => {
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <Editor
                     :product="product"

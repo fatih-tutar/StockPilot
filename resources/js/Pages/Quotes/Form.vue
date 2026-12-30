@@ -5,7 +5,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -16,9 +16,6 @@ const props = defineProps({
     canManage: { type: Boolean, default: false },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
-const flashError = computed(() => page.props.flash?.error);
 const isEdit = computed(() => !!props.quote?.id);
 const readOnly = computed(() => isEdit.value && !props.canManage);
 
@@ -149,18 +146,6 @@ const destroyQuote = () => {
 
         <div class="py-8">
             <div class="mx-auto max-w-6xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <form
                     class="space-y-6 bg-white p-6 shadow-sm sm:rounded-lg"

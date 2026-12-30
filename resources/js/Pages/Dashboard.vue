@@ -1,17 +1,22 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
+import InputError from '@/Components/InputError.vue';
+import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 import FactoryOrderCard from '@/Components/FactoryOrderCard.vue';
 import ShipmentOrderCard from '@/Components/ShipmentOrderCard.vue';
 import Actions from '@/Pages/Products/Actions.vue';
 import Editor from '@/Pages/Products/Editor.vue';
 import RowMenu from '@/Pages/Products/RowMenu.vue';
 import StockForm from '@/Pages/Products/StockForm.vue';
+import FactoryOrderForm from '@/Pages/FactoryOrders/Form.vue';
 import ShipmentForm from '@/Pages/Shipments/Form.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import TextInput from '@/Components/TextInput.vue';
 import { useShipmentOrders } from '@/composables/useShipmentOrders';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, reactive, ref, watch } from 'vue';
 
@@ -23,6 +28,7 @@ const props = defineProps({
     openQuotes: { type: Array, default: () => [] },
     shipmentTabs: { type: Array, default: () => [] },
     factoryOrderTabs: { type: Array, default: () => [] },
+    factoryOrderDestinations: { type: Array, default: () => [] },
     recentMovements: { type: Array, default: () => [] },
     upcomingWorkTasks: { type: Array, default: () => [] },
     panelPageSize: { type: Number, default: 4 },
@@ -32,8 +38,6 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const columns = computed(() => page.props.auth?.user?.columns ?? {});
-const flashSuccess = computed(() => page.props.flash?.success);
-const flashError = computed(() => page.props.flash?.error);
 
 const openForm = ref(null);
 const openedProduct = ref(null);
@@ -171,6 +175,71 @@ const showMoreFactoryOrders = (status) => {
     visibleCounts.factoryOrders[status] = (visibleCounts.factoryOrders[status] || pageSize.value) + pageSize.value;
 };
 
+const factoryReceiveOrder = ref(null);
+const factoryReceiveForm = useForm({
+    destination: 'piece',
+    quantity: 1,
+});
+const factoryFormOpen = ref(false);
+const factoryFormPayload = ref(null);
+const factoryFormError = ref('');
+
+const openFactoryReceive = (order) => {
+    factoryReceiveOrder.value = order;
+    factoryReceiveForm.clearErrors();
+    factoryReceiveForm.destination = 'piece';
+    factoryReceiveForm.quantity = order.quantity;
+};
+
+const closeFactoryReceive = () => {
+    factoryReceiveOrder.value = null;
+    factoryReceiveForm.reset();
+    factoryReceiveForm.clearErrors();
+};
+
+const receiveFactoryOrder = () => {
+    if (!factoryReceiveOrder.value) {
+        return;
+    }
+
+    factoryReceiveForm.transform((data) => ({
+        destination: data.destination,
+        quantity: Number(data.quantity),
+    })).post(route('factory-orders.receive', factoryReceiveOrder.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeFactoryReceive(),
+    });
+};
+
+const openFactoryOrderEdit = async (orderId) => {
+    factoryFormPayload.value = null;
+    factoryFormOpen.value = true;
+    factoryFormError.value = '';
+
+    try {
+        const { data } = await axios.get(route('factory-orders.editor', orderId));
+        factoryFormPayload.value = data;
+    } catch {
+        factoryFormError.value = 'Form yüklenemedi.';
+    }
+};
+
+const closeFactoryOrderForm = () => {
+    factoryFormOpen.value = false;
+};
+
+const selectFactoryOrderAction = (order, name) => {
+    if (name === 'edit') {
+        openFactoryOrderEdit(order.id);
+
+        return;
+    }
+
+    if (name === 'receive') {
+        openFactoryReceive(order);
+    }
+};
+
 const shownLowStock = computed(() => props.lowStockProducts.slice(0, visibleCounts.lowStock));
 const shownQuotes = computed(() => props.openQuotes.slice(0, visibleCounts.quotes));
 const shownTasks = computed(() => props.upcomingWorkTasks.slice(0, visibleCounts.tasks));
@@ -223,18 +292,6 @@ const movementTypeLabel = (type) => {
 
         <div class="py-8">
             <div class="mx-auto max-w-[90rem] space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <div class="grid gap-4 lg:grid-cols-6">
                     <section
@@ -403,6 +460,8 @@ const movementTypeLabel = (type) => {
                                         v-for="order in shownFactoryOrders(tab)"
                                         :key="order.id"
                                         :order="order"
+                                        :can-manage="can.factory_orders_manage"
+                                        @select="selectFactoryOrderAction(order, $event)"
                                     />
 
                                     <div
@@ -690,6 +749,74 @@ const movementTypeLabel = (type) => {
             />
             <div v-else class="p-6 text-sm text-gray-500">
                 {{ createError || 'Yükleniyor…' }}
+            </div>
+        </Modal>
+
+        <Modal :show="factoryReceiveOrder !== null" max-width="lg" @close="closeFactoryReceive">
+            <form
+                v-if="factoryReceiveOrder"
+                class="space-y-5 p-6"
+                @submit.prevent="receiveFactoryOrder"
+            >
+                <div>
+                    <p class="text-xl font-semibold text-gray-900">Teslim al</p>
+                    <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">
+                        {{ factoryReceiveOrder.product_name }}
+                    </h2>
+                </div>
+
+                <div>
+                    <InputLabel for="dashboard_receive_destination" value="Stok yeri" />
+                    <select
+                        id="dashboard_receive_destination"
+                        v-model="factoryReceiveForm.destination"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    >
+                        <option
+                            v-for="destination in factoryOrderDestinations"
+                            :key="destination.value"
+                            :value="destination.value"
+                        >
+                            {{ destination.label }}
+                        </option>
+                    </select>
+                    <InputError class="mt-2" :message="factoryReceiveForm.errors.destination" />
+                </div>
+
+                <div>
+                    <InputLabel for="dashboard_receive_quantity" value="Teslim alınan adet" />
+                    <TextInput
+                        id="dashboard_receive_quantity"
+                        v-model="factoryReceiveForm.quantity"
+                        type="number"
+                        min="1"
+                        class="mt-1 block w-full"
+                    />
+                    <InputError class="mt-2" :message="factoryReceiveForm.errors.quantity" />
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <SecondaryButton type="button" @click="closeFactoryReceive">İptal</SecondaryButton>
+                    <PrimaryButton :disabled="factoryReceiveForm.processing">Teslim al</PrimaryButton>
+                </div>
+            </form>
+        </Modal>
+
+        <Modal :show="factoryFormOpen" max-width="2xl" @close="closeFactoryOrderForm">
+            <FactoryOrderForm
+                v-if="factoryFormPayload"
+                :key="factoryFormPayload.order?.id || 'new'"
+                modal
+                :order="factoryFormPayload.order"
+                :factories="factoryFormPayload.factories"
+                :users="factoryFormPayload.users"
+                :products="factoryFormPayload.products"
+                :filters="factoryFormPayload.filters"
+                :selected-factory-id="factoryFormPayload.selectedFactoryId"
+                @close="closeFactoryOrderForm"
+            />
+            <div v-else class="p-6 text-sm text-gray-500">
+                {{ factoryFormError || 'Yükleniyor…' }}
             </div>
         </Modal>
 

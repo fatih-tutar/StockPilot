@@ -28,8 +28,6 @@ const props = defineProps({
 
 const page = usePage();
 const columns = computed(() => page.props.auth?.user?.columns ?? {});
-const flashSuccess = computed(() => page.props.flash?.success);
-const flashError = computed(() => page.props.flash?.error);
 
 const search = ref(props.filters.search || '');
 const sort = ref(props.filters.sort || '');
@@ -520,18 +518,6 @@ watch(
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <div class="flex flex-col gap-4 bg-white p-4 shadow-sm sm:rounded-lg">
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-end">

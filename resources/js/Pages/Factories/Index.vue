@@ -12,7 +12,6 @@ const props = defineProps({
 });
 
 const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
 const canViewFactoryOrders = computed(() => {
     const permissions = page.props.auth?.user?.permissions || [];
 
@@ -21,7 +20,6 @@ const canViewFactoryOrders = computed(() => {
         || permissions.includes('factory_orders.manage')
     );
 });
-const flashError = computed(() => page.props.flash?.error);
 const search = ref(props.filters.search || '');
 
 watch(search, () => {
@@ -62,18 +60,6 @@ const labor = (value) => {
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <div class="bg-white p-4 shadow-sm sm:rounded-lg">
                     <InputLabel for="search" value="Ara" />

@@ -1,13 +1,16 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import FactoryOrderForm from '@/Pages/FactoryOrders/Form.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import RowMenu from '@/Pages/Products/RowMenu.vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     orders: { type: Object, required: true },
@@ -19,19 +22,41 @@ const props = defineProps({
     canManage: { type: Boolean, required: true },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
-const flashError = computed(() => page.props.flash?.error);
-
 const search = ref(props.filters.search || '');
 const factoryId = ref(props.filters.factory_id || '');
 const status = ref(props.filters.status || '');
 const printed = ref(props.filters.printed || '');
-const receiveState = ref({});
+const receiveOrder = ref(null);
+const receiveForm = useForm({
+    destination: 'piece',
+    quantity: 1,
+});
+
+watch(
+    () => props.filters,
+    (filters) => {
+        search.value = filters.search || '';
+        factoryId.value = filters.factory_id || '';
+        status.value = filters.status || '';
+        printed.value = filters.printed || '';
+    },
+);
 
 watch(
     [search, factoryId, status, printed],
     () => {
+        const nextFactoryId = factoryId.value || '';
+        const currentFactoryId = props.filters.factory_id || '';
+
+        if (
+            (search.value || '') === (props.filters.search || '')
+            && String(nextFactoryId) === String(currentFactoryId)
+            && (status.value || '') === (props.filters.status || '')
+            && (printed.value || '') === (props.filters.printed || '')
+        ) {
+            return;
+        }
+
         router.get(
             route('factory-orders.index'),
             {
@@ -57,12 +82,53 @@ const kilos = (value) => {
     }).format(Number(value));
 };
 
-const receive = (order) => {
-    const state = receiveState.value[order.id] || {};
-    router.post(route('factory-orders.receive', order.id), {
-        destination: state.destination || 'piece',
-        quantity: Number(state.quantity || order.quantity),
-    }, { preserveScroll: true });
+const menuItemsFor = (order) => {
+    const items = [{ name: 'edit', label: 'Düzenle' }];
+
+    if (order.status === 'open') {
+        items.push({ name: 'receive', label: 'Teslim al' });
+    }
+
+    return items;
+};
+
+const openReceive = (order) => {
+    receiveOrder.value = order;
+    receiveForm.clearErrors();
+    receiveForm.destination = 'piece';
+    receiveForm.quantity = order.quantity;
+};
+
+const closeReceive = () => {
+    receiveOrder.value = null;
+    receiveForm.reset();
+    receiveForm.clearErrors();
+};
+
+const receive = () => {
+    if (!receiveOrder.value) {
+        return;
+    }
+
+    receiveForm.transform((data) => ({
+        destination: data.destination,
+        quantity: Number(data.quantity),
+    })).post(route('factory-orders.receive', receiveOrder.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeReceive(),
+    });
+};
+
+const selectAction = (order, name) => {
+    if (name === 'edit') {
+        openEditOrder(order.id);
+
+        return;
+    }
+
+    if (name === 'receive') {
+        openReceive(order);
+    }
 };
 
 const createForm = useForm({
@@ -143,18 +209,6 @@ const closeOrderForm = () => {
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
-                <div
-                    v-if="flashError"
-                    class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                >
-                    {{ flashError }}
-                </div>
 
                 <div class="grid gap-4 bg-white p-4 shadow-sm sm:rounded-lg md:grid-cols-4">
                     <div>
@@ -233,6 +287,9 @@ const closeOrderForm = () => {
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50">
                             <tr>
+                                <th v-if="canManage" class="w-10 px-2 py-3">
+                                    <span class="sr-only">İşlemler</span>
+                                </th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Ürün</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Fabrika</th>
                                 <th class="px-4 py-3 text-right font-medium text-gray-600">Adet</th>
@@ -242,11 +299,16 @@ const closeOrderForm = () => {
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Termin</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Hazırlayan</th>
                                 <th class="px-4 py-3 text-left font-medium text-gray-600">Durum</th>
-                                <th class="px-4 py-3 text-right font-medium text-gray-600">İşlem</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <tr v-for="order in orders.data" :key="order.id">
+                                <td v-if="canManage" class="px-2 py-2">
+                                    <RowMenu
+                                        :items="menuItemsFor(order)"
+                                        @select="selectAction(order, $event)"
+                                    />
+                                </td>
                                 <td class="px-4 py-3">
                                     <div class="font-medium text-gray-900">{{ order.product_name }}</div>
                                     <div class="text-xs text-gray-500">
@@ -270,53 +332,9 @@ const closeOrderForm = () => {
                                         {{ order.status_label }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="flex flex-col items-end gap-2">
-                                        <button
-                                            v-if="canManage"
-                                            type="button"
-                                            class="text-indigo-600 hover:text-indigo-800"
-                                            @click="openEditOrder(order.id)"
-                                        >
-                                            Düzenle
-                                        </button>
-                                        <div
-                                            v-if="canManage && order.status === 'open'"
-                                            class="flex items-center gap-1"
-                                        >
-                                            <select
-                                                class="rounded-md border-gray-300 text-xs shadow-sm"
-                                                :value="receiveState[order.id]?.destination || 'piece'"
-                                                @change="receiveState[order.id] = { ...(receiveState[order.id] || {}), destination: $event.target.value, quantity: receiveState[order.id]?.quantity || order.quantity }"
-                                            >
-                                                <option
-                                                    v-for="destination in destinations"
-                                                    :key="destination.value"
-                                                    :value="destination.value"
-                                                >
-                                                    {{ destination.label }}
-                                                </option>
-                                            </select>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                class="w-16 rounded-md border-gray-300 text-xs shadow-sm"
-                                                :value="receiveState[order.id]?.quantity || order.quantity"
-                                                @input="receiveState[order.id] = { ...(receiveState[order.id] || {}), destination: receiveState[order.id]?.destination || 'piece', quantity: $event.target.value }"
-                                            >
-                                            <button
-                                                type="button"
-                                                class="text-xs font-medium text-gray-800 hover:text-gray-600"
-                                                @click="receive(order)"
-                                            >
-                                                Teslim al
-                                            </button>
-                                        </div>
-                                    </div>
-                                </td>
                             </tr>
                             <tr v-if="orders.data.length === 0">
-                                <td colspan="10" class="px-4 py-8 text-center text-gray-500">
+                                <td :colspan="canManage ? 10 : 9" class="px-4 py-8 text-center text-gray-500">
                                     Fabrika siparişi bulunamadı.
                                 </td>
                             </tr>
@@ -339,6 +357,56 @@ const closeOrderForm = () => {
                 </div>
             </div>
         </div>
+
+        <Modal :show="receiveOrder !== null" max-width="lg" @close="closeReceive">
+            <form
+                v-if="receiveOrder"
+                class="space-y-5 p-6"
+                @submit.prevent="receive"
+            >
+                <div>
+                    <p class="text-xl font-semibold text-gray-900">Teslim al</p>
+                    <h2 class="mt-1 text-2xl font-semibold leading-snug text-gray-900">
+                        {{ receiveOrder.product_name }}
+                    </h2>
+                </div>
+
+                <div>
+                    <InputLabel for="receive_destination" value="Stok yeri" />
+                    <select
+                        id="receive_destination"
+                        v-model="receiveForm.destination"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    >
+                        <option
+                            v-for="destination in destinations"
+                            :key="destination.value"
+                            :value="destination.value"
+                        >
+                            {{ destination.label }}
+                        </option>
+                    </select>
+                    <InputError class="mt-2" :message="receiveForm.errors.destination" />
+                </div>
+
+                <div>
+                    <InputLabel for="receive_quantity" value="Teslim alınan adet" />
+                    <TextInput
+                        id="receive_quantity"
+                        v-model="receiveForm.quantity"
+                        type="number"
+                        min="1"
+                        class="mt-1 block w-full"
+                    />
+                    <InputError class="mt-2" :message="receiveForm.errors.quantity" />
+                </div>
+
+                <div class="flex justify-end gap-3">
+                    <SecondaryButton type="button" @click="closeReceive">İptal</SecondaryButton>
+                    <PrimaryButton :disabled="receiveForm.processing">Teslim al</PrimaryButton>
+                </div>
+            </form>
+        </Modal>
 
         <Modal :show="formOpen" max-width="2xl" @close="closeOrderForm">
             <FactoryOrderForm

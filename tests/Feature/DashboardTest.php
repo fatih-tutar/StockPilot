@@ -102,7 +102,9 @@ class DashboardTest extends TestCase
                 ->where('factoryOrderTabs.1.status', 'received')
                 ->where('can.shipments_manage', false)
                 ->where('can.stock_manage', false)
-                ->where('can.factory_orders', true));
+                ->where('can.factory_orders', true)
+                ->where('can.factory_orders_manage', false)
+                ->where('factoryOrderDestinations', []));
     }
 
     public function test_dashboard_includes_product_row_actions_for_low_stock_products(): void
@@ -161,7 +163,10 @@ class DashboardTest extends TestCase
                 ->where('factories.0.id', $factory->id)
                 ->where('vehicles.0.id', $vehicle->id)
                 ->has('staff')
-                ->where('can.stock_manage', true));
+                ->where('can.stock_manage', true)
+                ->where('can.factory_orders_manage', true)
+                ->where('factoryOrderDestinations.0.value', 'piece')
+                ->where('factoryOrderDestinations.0.label', 'Adet'));
     }
 
     public function test_dashboard_hides_factory_order_action_without_manage_permission(): void

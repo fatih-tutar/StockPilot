@@ -1,9 +1,10 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-defineProps({
+const props = defineProps({
     actions: { type: Array, default: () => [] },
     canStock: { type: Boolean, default: false },
+    items: { type: Array, default: null },
 });
 
 const emit = defineEmits(['select']);
@@ -20,6 +21,14 @@ const menuItems = [
     { name: 'edit', label: 'Düzenle' },
     { name: 'activity', label: 'Son hareketler' },
 ];
+
+const visibleItems = computed(() => {
+    if (props.items) {
+        return props.items;
+    }
+
+    return menuItems.filter((entry) => (entry.stock ? props.canStock : !entry.action || props.actions.includes(entry.action)));
+});
 
 const placeMenu = () => {
     const rect = button.value?.getBoundingClientRect();
@@ -103,7 +112,7 @@ onUnmounted(() => {
                 @click.stop
             >
                 <button
-                    v-for="item in menuItems.filter((entry) => (entry.stock ? canStock : !entry.action || actions.includes(entry.action)))"
+                    v-for="item in visibleItems"
                     :key="item.name"
                     type="button"
                     class="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"

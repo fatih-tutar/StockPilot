@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -12,8 +12,6 @@ const props = defineProps({
     canManage: { type: Boolean, default: true },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
 const isEdit = computed(() => !!props.group?.id);
 const locked = computed(() => isEdit.value && !props.canManage);
 
@@ -87,12 +85,6 @@ const submit = () => {
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    v-if="flashSuccess"
-                    class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                >
-                    {{ flashSuccess }}
-                </div>
 
                 <form class="space-y-6 bg-white p-6 shadow-sm sm:rounded-lg" @submit.prevent="submit">
                     <div class="grid gap-4 md:grid-cols-2">

@@ -7,7 +7,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onUnmounted, ref, watch } from 'vue';
 
@@ -21,9 +21,6 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
-const flashError = computed(() => page.props.flash?.error);
 const isEdit = computed(() => !!props.shipment?.id);
 const readOnly = computed(() => isEdit.value && !props.canManage);
 
@@ -281,18 +278,6 @@ onUnmounted(() => {
                             {{ isEdit ? 'Siparişi düzenle' : 'Yeni müşteri siparişi' }}
                         </h2>
                     </template>
-                    <div
-                        v-if="!modal && flashSuccess"
-                        class="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-                    >
-                        {{ flashSuccess }}
-                    </div>
-                    <div
-                        v-if="!modal && flashError"
-                        class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                    >
-                        {{ flashError }}
-                    </div>
 
                     <form
                         class="space-y-6"

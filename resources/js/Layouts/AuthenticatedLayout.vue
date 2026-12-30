@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import FlashToast from '@/Components/FlashToast.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
@@ -192,6 +193,7 @@ const menus = computed(() => {
 
 <template>
     <div>
+        <FlashToast />
         <div class="min-h-screen bg-brand-mist print:min-h-0">
             <nav class="border-b-2 border-brand-sky bg-white print:hidden">
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

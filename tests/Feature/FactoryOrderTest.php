@@ -53,6 +53,85 @@ class FactoryOrderTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_factory_order_index_filters_by_factory(): void
+    {
+        $user = $this->manager();
+        $factory = Factory::factory()->create();
+        $product = Product::factory()->create([
+            'factory_id' => $factory->id,
+            'unit_weight_kg' => 2,
+        ]);
+        FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_id' => $product->id,
+            'quantity' => 3,
+            'prepared_by_user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('factory-orders.index', ['factory_id' => $factory->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('FactoryOrders/Index')
+                ->where('totals.pieces', 3)
+                ->where('totals.kilos', 6)
+            );
+    }
+
+    public function test_updating_an_order_from_the_filtered_list_returns_to_that_list(): void
+    {
+        $user = $this->manager();
+        $factory = Factory::factory()->create();
+        $product = Product::factory()->create(['factory_id' => $factory->id]);
+        $order = FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_id' => $product->id,
+            'quantity' => 10,
+            'prepared_by_user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('factory-orders.index', ['status' => 'open']))
+            ->put(route('factory-orders.update', $order), [
+                'factory_id' => $factory->id,
+                'product_id' => $product->id,
+                'quantity' => 12,
+                'length' => '6.00',
+                'pallet_count' => 1,
+            ])
+            ->assertRedirect(route('factory-orders.index', ['status' => 'open']))
+            ->assertSessionHas('success', 'Fabrika siparişi güncellendi.');
+
+        $this->assertSame(12, $order->refresh()->quantity);
+    }
+
+    public function test_updating_an_order_from_the_dashboard_returns_to_the_dashboard(): void
+    {
+        $user = $this->manager();
+        $factory = Factory::factory()->create();
+        $product = Product::factory()->create(['factory_id' => $factory->id]);
+        $order = FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_id' => $product->id,
+            'quantity' => 10,
+            'prepared_by_user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('dashboard'))
+            ->put(route('factory-orders.update', $order), [
+                'factory_id' => $factory->id,
+                'product_id' => $product->id,
+                'quantity' => 8,
+                'length' => '6.00',
+                'pallet_count' => 0,
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success', 'Fabrika siparişi güncellendi.');
+
+        $this->assertSame(8, $order->refresh()->quantity);
+    }
+
     public function test_form_data_lists_factories_for_a_new_order(): void
     {
         $user = $this->manager();

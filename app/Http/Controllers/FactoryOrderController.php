@@ -35,7 +35,7 @@ class FactoryOrderController extends Controller
         $search = $request->string('search')->trim()->toString();
 
         $orders = $this->filteredOrders($factoryId, $status, $printed, $search);
-        $pieces = (clone $orders)->sum('quantity');
+        $pieces = (clone $orders)->sum('factory_orders.quantity');
         $kilos = (clone $orders)
             ->leftJoin('products', 'products.id', '=', 'factory_orders.product_id')
             ->sum(DB::raw('factory_orders.quantity * coalesce(products.unit_weight_kg, 0)'));
@@ -82,11 +82,9 @@ class FactoryOrderController extends Controller
 
     public function store(StoreFactoryOrderRequest $request): RedirectResponse
     {
-        $order = FactoryOrder::query()->create($this->orderAttributes($request->validated(), $request->user()));
+        FactoryOrder::query()->create($this->orderAttributes($request->validated(), $request->user()));
 
-        return redirect()
-            ->route('factory-orders.index', ['factory_id' => $order->factory_id])
-            ->with('success', 'Fabrika siparişi eklendi.');
+        return $this->redirectToList('Fabrika siparişi eklendi.');
     }
 
     public function edit(Request $request, FactoryOrder $factoryOrder): Response
@@ -107,21 +105,16 @@ class FactoryOrderController extends Controller
     {
         $factoryOrder->update($this->orderAttributes($request->validated(), $request->user(), $factoryOrder));
 
-        return redirect()
-            ->route('factory-orders.index', ['factory_id' => $factoryOrder->factory_id])
-            ->with('success', 'Fabrika siparişi güncellendi.');
+        return $this->redirectToList('Fabrika siparişi güncellendi.');
     }
 
     public function destroy(FactoryOrder $factoryOrder): RedirectResponse
     {
         $this->authorize('delete', $factoryOrder);
 
-        $factoryId = $factoryOrder->factory_id;
         $factoryOrder->delete();
 
-        return redirect()
-            ->route('factory-orders.index', ['factory_id' => $factoryId])
-            ->with('success', 'Fabrika siparişi silindi.');
+        return $this->redirectToList('Fabrika siparişi silindi.');
     }
 
     public function receive(
@@ -159,6 +152,20 @@ class FactoryOrderController extends Controller
         $factoryOrder->update(['status' => FactoryOrderStatus::Received]);
 
         return back()->with('success', 'Sipariş teslim alındı ve stok güncellendi.');
+    }
+
+    private function redirectToList(string $success): RedirectResponse
+    {
+        $previousPath = parse_url(url()->previous(), PHP_URL_PATH) ?: '';
+        $createPath = parse_url(route('factory-orders.create'), PHP_URL_PATH) ?: '/factory-orders/create';
+
+        if ($previousPath === $createPath || preg_match('#/factory-orders/\d+/edit$#', $previousPath) === 1) {
+            return redirect()
+                ->route('factory-orders.index')
+                ->with('success', $success);
+        }
+
+        return back()->with('success', $success);
     }
 
     /**
@@ -297,17 +304,17 @@ class FactoryOrderController extends Controller
     private function filteredOrders(?int $factoryId, string $status, string $printed, string $search): Builder
     {
         return FactoryOrder::query()
-            ->when($factoryId, fn ($query) => $query->where('factory_id', $factoryId))
+            ->when($factoryId, fn ($query) => $query->where('factory_orders.factory_id', $factoryId))
             ->when(
                 in_array($status, [FactoryOrderStatus::Open->value, FactoryOrderStatus::Received->value], true),
-                fn ($query) => $query->where('status', $status),
+                fn ($query) => $query->where('factory_orders.status', $status),
             )
-            ->when($printed === 'no', fn ($query) => $query->whereNull('factory_order_form_id'))
-            ->when($printed === 'yes', fn ($query) => $query->whereNotNull('factory_order_form_id'))
+            ->when($printed === 'no', fn ($query) => $query->whereNull('factory_orders.factory_order_form_id'))
+            ->when($printed === 'yes', fn ($query) => $query->whereNotNull('factory_orders.factory_order_form_id'))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
-                    $inner->where('product_name', 'like', "%{$search}%")
-                        ->orWhere('contact_name', 'like', "%{$search}%");
+                    $inner->where('factory_orders.product_name', 'like', "%{$search}%")
+                        ->orWhere('factory_orders.contact_name', 'like', "%{$search}%");
                 });
             });
     }

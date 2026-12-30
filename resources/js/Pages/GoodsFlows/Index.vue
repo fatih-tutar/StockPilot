@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -15,8 +15,6 @@ const props = defineProps({
     canManage: { type: Boolean, required: true },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
 const showChart = ref(false);
 const chartPeriod = ref('month');
 const chartPeriods = [
@@ -358,9 +356,6 @@ const rowClass = (kind) => ({
 
         <div class="py-8">
             <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-                <p v-if="flashSuccess" class="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    {{ flashSuccess }}
-                </p>
 
                 <section class="grid gap-3 sm:grid-cols-3">
                     <article class="rounded-lg bg-white p-4 shadow-sm">

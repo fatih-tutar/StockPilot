@@ -1,7 +1,7 @@
 <script setup>
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import { useForm, usePage } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -10,8 +10,6 @@ const props = defineProps({
     max: { type: Number, required: true },
 });
 
-const page = usePage();
-const flashSuccess = computed(() => page.props.flash?.success);
 
 const form = useForm({
     quick_access: [...props.selected],
@@ -52,12 +50,6 @@ const submit = () => {
             </p>
         </header>
 
-        <div
-            v-if="flashSuccess"
-            class="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-        >
-            {{ flashSuccess }}
-        </div>
 
         <form class="mt-6 space-y-6" @submit.prevent="submit">
             <p class="text-sm text-gray-500">
