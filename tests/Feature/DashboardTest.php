@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FactoryOrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\ShipmentStatus;
 use App\Models\Client;
+use App\Models\Factory;
+use App\Models\FactoryOrder;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Shipment;
@@ -24,6 +27,7 @@ class DashboardTest extends TestCase
             'clients.view',
             'quotes.view',
             'shipments.view',
+            'factory_orders.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -77,10 +81,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Dashboard')
-                ->where('stats.low_stock_count', 1)
-                ->where('stats.active_clients_count', 1)
-                ->where('stats.open_quotes_count', 1)
-                ->where('stats.active_shipments_count', 2)
+                ->missing('stats')
                 ->has('lowStockProducts', 1)
                 ->has('openQuotes', 1)
                 ->where('panelPageSize', 4)
@@ -92,7 +93,40 @@ class DashboardTest extends TestCase
                 ->has('shipmentTabs.1.shipments', 1)
                 ->has('shipmentTabs.2.shipments', 0)
                 ->where('shipmentTabs.0.shipments.0.client.name', $client->name)
-                ->where('can.shipments_manage', false));
+                ->has('factoryOrderTabs', 2)
+                ->where('factoryOrderTabs.0.status', 'open')
+                ->where('factoryOrderTabs.1.status', 'received')
+                ->where('can.shipments_manage', false)
+                ->where('can.factory_orders', true));
+    }
+
+    public function test_dashboard_shows_factory_orders_in_status_columns(): void
+    {
+        $user = $this->userWithOpsPermissions();
+        $factory = Factory::factory()->create(['name' => 'Profil Fabrikası']);
+
+        FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_name' => '40x40 profil',
+            'status' => FactoryOrderStatus::Open,
+        ]);
+
+        FactoryOrder::factory()->create([
+            'factory_id' => $factory->id,
+            'product_name' => 'Teslim alınan profil',
+            'status' => FactoryOrderStatus::Received,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('factoryOrderTabs.0.orders', 1)
+                ->has('factoryOrderTabs.1.orders', 1)
+                ->where('factoryOrderTabs.0.orders.0.factory_name', 'Profil Fabrikası')
+                ->where('factoryOrderTabs.0.orders.0.product_name', '40x40 profil')
+                ->where('factoryOrderTabs.1.orders.0.product_name', 'Teslim alınan profil'));
     }
 
     public function test_dashboard_loads_enough_shipments_for_show_more(): void

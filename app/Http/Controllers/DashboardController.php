@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FactoryOrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\ShipmentStatus;
 use App\Enums\WorkTaskStatus;
-use App\Models\Client;
+use App\Models\FactoryOrder;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Shipment;
@@ -26,33 +27,16 @@ class DashboardController extends Controller
 
         $canViewStock = $user->can('stock.view') || $user->can('stock.manage');
         $columns = AccessRoles::visibleColumns($user);
-        $canViewClients = $user->can('clients.view') || $user->can('clients.manage');
         $canViewQuotes = $user->can('quotes.view') || $user->can('quotes.manage');
         $canViewShipments = $user->can('shipments.view') || $user->can('shipments.manage');
+        $canViewFactoryOrders = $user->can('factory_orders.view') || $user->can('factory_orders.manage');
         $canViewWorkTasks = $user->can('work_tasks.view') || $user->can('work_tasks.manage');
 
         if ($canViewWorkTasks) {
             WorkTask::rollMonthly();
         }
 
-        $stats = [
-            'low_stock_count' => $canViewStock ? $this->lowStockQuery()->count() : null,
-            'active_clients_count' => $canViewClients
-                ? Client::query()->where('is_active', true)->count()
-                : null,
-            'open_quotes_count' => $canViewQuotes
-                ? Quote::query()->whereIn('status', [
-                    QuoteStatus::Draft,
-                    QuoteStatus::Sent,
-                ])->count()
-                : null,
-            'active_shipments_count' => $canViewShipments
-                ? Shipment::query()->whereIn('status', ShipmentStatus::tabs())->count()
-                : null,
-        ];
-
         return Inertia::render('Dashboard', [
-            'stats' => $stats,
             'panelPageSize' => 4,
             'lowStockProducts' => $canViewStock
                 ? $this->lowStockQuery()
@@ -108,6 +92,36 @@ class DashboardController extends Controller
                     ->values()
                     ->all()
                 : [],
+            'factoryOrderTabs' => $canViewFactoryOrders
+                ? collect(FactoryOrderStatus::cases())
+                    ->map(fn (FactoryOrderStatus $status) => [
+                        'status' => $status->value,
+                        'label' => $status->label(),
+                        'orders' => FactoryOrder::query()
+                            ->with(['sourceFactory:id,name', 'preparedBy:id,name'])
+                            ->where('status', $status)
+                            ->latest('id')
+                            ->limit(self::PanelLimit)
+                            ->get()
+                            ->map(fn (FactoryOrder $order) => [
+                                'id' => $order->id,
+                                'factory_name' => $order->sourceFactory?->name,
+                                'product_name' => $order->product_name,
+                                'quantity' => $order->quantity,
+                                'length' => $order->length,
+                                'pallet_count' => $order->pallet_count,
+                                'due_on' => $order->due_on?->toDateString(),
+                                'contact_name' => $order->contact_name,
+                                'prepared_by' => $order->preparedBy?->name,
+                                'status' => $order->status->value,
+                                'status_label' => $order->status->label(),
+                            ])
+                            ->values()
+                            ->all(),
+                    ])
+                    ->values()
+                    ->all()
+                : [],
             'recentMovements' => $canViewStock
                 ? StockMovement::query()
                     ->with(['product:id,name', 'user:id,name'])
@@ -147,10 +161,10 @@ class DashboardController extends Controller
                 : [],
             'can' => [
                 'stock' => $canViewStock,
-                'clients' => $canViewClients,
                 'quotes' => $canViewQuotes,
                 'shipments' => $canViewShipments,
                 'shipments_manage' => $user->can('shipments.manage'),
+                'factory_orders' => $canViewFactoryOrders,
                 'work_tasks' => $canViewWorkTasks,
             ],
         ]);

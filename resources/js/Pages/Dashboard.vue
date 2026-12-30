@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Modal from '@/Components/Modal.vue';
+import FactoryOrderCard from '@/Components/FactoryOrderCard.vue';
 import ShipmentOrderCard from '@/Components/ShipmentOrderCard.vue';
 import ShipmentForm from '@/Pages/Shipments/Form.vue';
 import { useShipmentOrders } from '@/composables/useShipmentOrders';
@@ -9,10 +10,10 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, reactive, watch } from 'vue';
 
 const props = defineProps({
-    stats: { type: Object, required: true },
     lowStockProducts: { type: Array, default: () => [] },
     openQuotes: { type: Array, default: () => [] },
     shipmentTabs: { type: Array, default: () => [] },
+    factoryOrderTabs: { type: Array, default: () => [] },
     recentMovements: { type: Array, default: () => [] },
     upcomingWorkTasks: { type: Array, default: () => [] },
     panelPageSize: { type: Number, default: 4 },
@@ -29,6 +30,11 @@ const columnTone = {
     invoiced: 'bg-emerald-600 text-white',
 };
 
+const factoryColumnTone = {
+    open: 'bg-amber-500 text-white',
+    received: 'bg-emerald-600 text-white',
+};
+
 const pageSize = computed(() => Math.max(1, Number(props.panelPageSize) || 4));
 
 const visibleCounts = reactive({
@@ -37,6 +43,7 @@ const visibleCounts = reactive({
     tasks: pageSize.value,
     movements: pageSize.value,
     shipments: {},
+    factoryOrders: {},
 });
 
 const syncShipmentCounts = () => {
@@ -47,11 +54,25 @@ const syncShipmentCounts = () => {
     }
 };
 
+const syncFactoryOrderCounts = () => {
+    for (const tab of props.factoryOrderTabs) {
+        if (visibleCounts.factoryOrders[tab.status] === undefined) {
+            visibleCounts.factoryOrders[tab.status] = pageSize.value;
+        }
+    }
+};
+
 syncShipmentCounts();
+syncFactoryOrderCounts();
 
 watch(
     () => props.shipmentTabs.map((tab) => tab.status).join(','),
     () => syncShipmentCounts(),
+);
+
+watch(
+    () => props.factoryOrderTabs.map((tab) => tab.status).join(','),
+    () => syncFactoryOrderCounts(),
 );
 
 watch(pageSize, (size) => {
@@ -62,12 +83,21 @@ watch(pageSize, (size) => {
     for (const status of Object.keys(visibleCounts.shipments)) {
         visibleCounts.shipments[status] = Math.max(visibleCounts.shipments[status], size);
     }
+    for (const status of Object.keys(visibleCounts.factoryOrders)) {
+        visibleCounts.factoryOrders[status] = Math.max(visibleCounts.factoryOrders[status], size);
+    }
 });
 
 const shownShipments = (tab) => (tab.shipments || []).slice(0, visibleCounts.shipments[tab.status] || pageSize.value);
 const canShowMoreShipments = (tab) => (visibleCounts.shipments[tab.status] || 0) < (tab.shipments?.length || 0);
 const showMoreShipments = (status) => {
     visibleCounts.shipments[status] = (visibleCounts.shipments[status] || pageSize.value) + pageSize.value;
+};
+
+const shownFactoryOrders = (tab) => (tab.orders || []).slice(0, visibleCounts.factoryOrders[tab.status] || pageSize.value);
+const canShowMoreFactoryOrders = (tab) => (visibleCounts.factoryOrders[tab.status] || 0) < (tab.orders?.length || 0);
+const showMoreFactoryOrders = (status) => {
+    visibleCounts.factoryOrders[status] = (visibleCounts.factoryOrders[status] || pageSize.value) + pageSize.value;
 };
 
 const shownLowStock = computed(() => props.lowStockProducts.slice(0, visibleCounts.lowStock));
@@ -122,69 +152,6 @@ const movementTypeLabel = (type) => {
 
         <div class="py-8">
             <div class="mx-auto max-w-[90rem] space-y-6 sm:px-6 lg:px-8">
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div
-                        v-if="can.stock"
-                        class="bg-white p-5 shadow-sm sm:rounded-lg"
-                    >
-                        <p class="text-sm text-gray-500">Düşük stok</p>
-                        <p class="mt-2 text-3xl font-semibold text-gray-900">
-                            {{ stats.low_stock_count }}
-                        </p>
-                        <Link
-                            :href="route('products.index')"
-                            class="mt-3 inline-block text-sm text-indigo-600 hover:text-indigo-800"
-                        >
-                            Ürünlere git
-                        </Link>
-                    </div>
-                    <div
-                        v-if="can.clients"
-                        class="bg-white p-5 shadow-sm sm:rounded-lg"
-                    >
-                        <p class="text-sm text-gray-500">Aktif müşteri</p>
-                        <p class="mt-2 text-3xl font-semibold text-gray-900">
-                            {{ stats.active_clients_count }}
-                        </p>
-                        <Link
-                            :href="route('clients.index')"
-                            class="mt-3 inline-block text-sm text-indigo-600 hover:text-indigo-800"
-                        >
-                            Müşterilere git
-                        </Link>
-                    </div>
-                    <div
-                        v-if="can.quotes"
-                        class="bg-white p-5 shadow-sm sm:rounded-lg"
-                    >
-                        <p class="text-sm text-gray-500">Açık teklif</p>
-                        <p class="mt-2 text-3xl font-semibold text-gray-900">
-                            {{ stats.open_quotes_count }}
-                        </p>
-                        <Link
-                            :href="route('quotes.index')"
-                            class="mt-3 inline-block text-sm text-indigo-600 hover:text-indigo-800"
-                        >
-                            Tekliflere git
-                        </Link>
-                    </div>
-                    <div
-                        v-if="can.shipments"
-                        class="bg-white p-5 shadow-sm sm:rounded-lg"
-                    >
-                        <p class="text-sm text-gray-500">Aktif müşteri siparişi</p>
-                        <p class="mt-2 text-3xl font-semibold text-gray-900">
-                            {{ stats.active_shipments_count }}
-                        </p>
-                        <Link
-                            :href="route('shipments.index')"
-                            class="mt-3 inline-block text-sm text-indigo-600 hover:text-indigo-800"
-                        >
-                            Müşteri siparişlerine git
-                        </Link>
-                    </div>
-                </div>
-
                 <div class="grid gap-4 lg:grid-cols-2">
                     <section
                         v-if="can.shipments"
@@ -243,6 +210,61 @@ const movementTypeLabel = (type) => {
                                         type="button"
                                         class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
                                         @click="showMoreShipments(tab.status)"
+                                    >
+                                        Devamını göster
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section
+                        v-if="can.factory_orders"
+                        class="overflow-hidden bg-white shadow-sm sm:rounded-lg lg:col-span-2"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5">
+                            <h3 class="font-medium text-gray-900">Fabrika siparişleri</h3>
+                            <Link
+                                :href="route('factory-orders.index')"
+                                class="text-sm text-indigo-600 hover:text-indigo-800"
+                            >
+                                Tümü
+                            </Link>
+                        </div>
+
+                        <div class="grid gap-3 p-3 lg:grid-cols-2">
+                            <div
+                                v-for="tab in factoryOrderTabs"
+                                :key="tab.status"
+                                class="min-w-0 rounded-lg bg-gray-50 shadow-sm"
+                            >
+                                <header
+                                    class="rounded-t-lg px-3 py-2.5 text-center text-sm font-semibold"
+                                    :class="factoryColumnTone[tab.status] || 'bg-gray-700 text-white'"
+                                >
+                                    {{ tab.label }}
+                                    <span class="ms-1 opacity-80">({{ tab.orders.length }})</span>
+                                </header>
+
+                                <div class="space-y-2 p-2.5">
+                                    <FactoryOrderCard
+                                        v-for="order in shownFactoryOrders(tab)"
+                                        :key="order.id"
+                                        :order="order"
+                                    />
+
+                                    <div
+                                        v-if="tab.orders.length === 0"
+                                        class="rounded-md border border-dashed border-gray-300 bg-white px-3 py-6 text-center text-sm text-gray-500"
+                                    >
+                                        Sipariş yok.
+                                    </div>
+
+                                    <button
+                                        v-if="canShowMoreFactoryOrders(tab)"
+                                        type="button"
+                                        class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
+                                        @click="showMoreFactoryOrders(tab.status)"
                                     >
                                         Devamını göster
                                     </button>
